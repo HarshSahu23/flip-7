@@ -1,0 +1,6 @@
+{
+  "name": "Flip 7",
+  "description": "High-polish offline desktop card game of Flip 7 with press-your-luck mechanics, 3D card flips, strategic odds matrix, and pass-and-play party gameplay.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

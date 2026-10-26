@@ -1,0 +1,100 @@
+@import url('https://fonts.googleapis.com/icon?family=Material+Icons');
+@import "tailwindcss";
+
+@layer utilities {
+  .perspective-1000 {
+    perspective: 1000px;
+  }
+  .transform-style-3d {
+    transform-style: preserve-3d;
+  }
+  .backface-hidden {
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  .rotate-y-180 {
+    transform: rotateY(180deg);
+  }
+}
+
+/* Custom Tabletop Felt Theme and Keyframe Animations */
+@keyframes shake-screen {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  15% { transform: translate(-6px, 3px) rotate(-0.8deg); }
+  30% { transform: translate(6px, -3px) rotate(0.8deg); }
+  45% { transform: translate(-4px, -2px) rotate(-0.4deg); }
+  60% { transform: translate(4px, 2px) rotate(0.4deg); }
+  75% { transform: translate(-2px, 1px) rotate(-0.2deg); }
+  90% { transform: translate(2px, -1px) rotate(0.1deg); }
+}
+
+.animate-screen-shake {
+  animation: shake-screen 0.45s cubic-bezier(.36, .07, .19, .97) both;
+}
+
+@keyframes red-flash {
+  0% { opacity: 0.65; }
+  100% { opacity: 0; }
+}
+
+.animate-red-flash {
+  animation: red-flash 0.5s ease-out forwards;
+}
+
+@keyframes gold-pulse {
+  0%, 100% {
+    box-shadow: 0 0 15px rgba(234, 179, 8, 0.35), 0 0 35px rgba(234, 179, 8, 0.15);
+  }
+  50% {
+    box-shadow: 0 0 28px rgba(234, 179, 8, 0.75), 0 0 55px rgba(234, 179, 8, 0.35);
+  }
+}
+
+.animate-gold-pulse {
+  animation: gold-pulse 2s infinite ease-in-out;
+}
+
+@keyframes float-score {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-48px) scale(1.25);
+  }
+}
+
+.animate-float-score {
+  animation: float-score 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Casino Felt Pattern */
+.bg-casino-felt {
+  background-color: #0b2318;
+  background-image: 
+    radial-gradient(circle at 50% 40%, rgba(16, 85, 55, 0.4) 0%, rgba(7, 28, 19, 0.95) 75%),
+    radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 16px 16px;
+}
+
+.bg-table-rail {
+  background: linear-gradient(180deg, #1f1b18 0%, #120f0d 100%);
+  border-color: rgba(180, 130, 60, 0.25);
+}
+
+/* Custom scrollbars for action feed & matrix */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
