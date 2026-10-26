@@ -8,14 +8,14 @@ export interface SetupResult {
 }
 
 const PRESET_COLORS = [
-  '#ef4444', // Red
-  '#3b82f6', // Blue
-  '#10b981', // Emerald
-  '#f59e0b', // Amber
-  '#8b5cf6', // Violet
-  '#ec4899', // Pink
-  '#06b6d4', // Cyan
-  '#f97316', // Orange
+  '#ae291b', // Vermilion Punch
+  '#1d3557', // Royal Indigo
+  '#2a9d8f', // Forest Sage
+  '#f4a261', // Marigold Sun
+  '#7209b7', // Velvet Mulberry
+  '#e04d3a', // Coral
+  '#006874', // Teal
+  '#8b4c11', // Amber Walnut
 ];
 
 const DEFAULT_NAMES = [
@@ -34,32 +34,32 @@ const DEFAULT_NAMES = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, MatIconModule],
   template: `
-    <div class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 select-none">
-      <div class="w-full max-w-2xl bg-neutral-900 border border-neutral-700/80 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+    <div class="fixed inset-0 z-50 bg-[#1e1b18]/60 backdrop-blur-sm flex items-center justify-center p-4 select-none font-body">
+      <div class="w-full max-w-2xl bg-[#fff8f4] border border-[#e2bfb9] rounded-2xl shadow-[0_20px_50px_rgba(30,27,24,0.3)] overflow-hidden flex flex-col max-h-[90vh]">
         <!-- Modal Header -->
-        <div class="px-6 py-5 border-b border-neutral-800 bg-gradient-to-r from-neutral-900 via-neutral-850 to-neutral-900 flex items-center justify-between">
+        <div class="px-6 py-5 border-b border-[#e2bfb9] bg-[#faf2ed] flex items-center justify-between">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center shadow-lg shadow-amber-500/10">
+            <div class="w-10 h-10 rounded-xl bg-[#ae291b] text-white flex items-center justify-center shadow-md">
               <mat-icon class="text-2xl">style</mat-icon>
             </div>
             <div>
-              <h1 class="text-xl font-black text-white tracking-tight flex items-center gap-2">
+              <h1 class="text-xl font-display font-black text-[#1e1b18] tracking-tight flex items-center gap-2">
                 <span>FLIP 7</span>
-                <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 uppercase tracking-widest">
-                  Table Match
+                <span class="text-[10px] font-stamp font-bold px-2 py-0.5 rounded bg-[#f4a261]/25 text-[#8b4c11] border border-[#f4a261]/40 uppercase tracking-widest">
+                  Atelier Setup
                 </span>
               </h1>
-              <p class="text-xs text-neutral-400">Configure players & target score for shared-screen play</p>
+              <p class="text-xs text-[#5a413d]">Pass-and-play desktop card game &bull; Living room party mode</p>
             </div>
           </div>
         </div>
 
         <!-- Form Body -->
-        <div class="p-6 overflow-y-auto space-y-6 flex-1">
+        <div class="p-6 overflow-y-auto space-y-6 flex-1 bg-[#fff8f4]">
           <!-- Player Count Selector -->
           <div class="space-y-2">
-            <div class="text-xs font-bold uppercase tracking-wider text-neutral-300 flex items-center gap-1.5">
-              <mat-icon class="text-sm text-neutral-400">group</mat-icon>
+            <div class="text-xs font-stamp font-bold uppercase tracking-wider text-[#1e1b18] flex items-center gap-1.5">
+              <mat-icon class="text-sm text-[#8e706b]">group</mat-icon>
               <span>Number of Players (2 to 8)</span>
             </div>
             <div class="grid grid-cols-7 gap-2">
@@ -67,10 +67,10 @@ const DEFAULT_NAMES = [
                 <button
                   type="button"
                   (click)="setPlayerCount(count)"
-                  class="py-2.5 rounded-xl border text-sm font-extrabold transition"
+                  class="py-2.5 rounded-xl border text-sm font-display font-extrabold transition cursor-pointer"
                   [class]="playerCount() === count 
-                    ? 'bg-amber-500 border-amber-400 text-neutral-950 shadow-md shadow-amber-500/25 scale-105' 
-                    : 'bg-neutral-800/80 border-neutral-700 text-neutral-300 hover:bg-neutral-750'"
+                    ? 'bg-[#ae291b] border-[#ae291b] text-white shadow-md shadow-[#ae291b]/30 scale-105' 
+                    : 'bg-[#faf2ed] border-[#e2bfb9] text-[#1e1b18] hover:bg-[#eee7e1]'"
                 >
                   {{ count }}
                 </button>
@@ -80,8 +80,8 @@ const DEFAULT_NAMES = [
 
           <!-- Target Score Selector -->
           <div class="space-y-2">
-            <div class="text-xs font-bold uppercase tracking-wider text-neutral-300 flex items-center gap-1.5">
-              <mat-icon class="text-sm text-neutral-400">emoji_events</mat-icon>
+            <div class="text-xs font-stamp font-bold uppercase tracking-wider text-[#1e1b18] flex items-center gap-1.5">
+              <mat-icon class="text-sm text-[#8e706b]">emoji_events</mat-icon>
               <span>Target Winning Score</span>
             </div>
             <div class="grid grid-cols-4 gap-2.5">
@@ -89,14 +89,14 @@ const DEFAULT_NAMES = [
                 <button
                   type="button"
                   (click)="targetScoreControl.setValue(target)"
-                  class="py-2.5 rounded-xl border text-sm font-extrabold transition flex flex-col items-center justify-center"
+                  class="py-2.5 rounded-xl border text-sm font-display font-extrabold transition flex flex-col items-center justify-center cursor-pointer"
                   [class]="targetScoreControl.value === target 
-                    ? 'bg-neutral-800 border-amber-400 text-amber-300 shadow-md ring-1 ring-amber-400/40' 
-                    : 'bg-neutral-800/60 border-neutral-700 text-neutral-400 hover:bg-neutral-800'"
+                    ? 'bg-[#fffdf8] border-[#ae291b] text-[#ae291b] shadow-md ring-2 ring-[#ae291b]/20' 
+                    : 'bg-[#faf2ed] border-[#e2bfb9] text-[#5a413d] hover:bg-[#eee7e1]'"
                 >
-                  <span class="text-base font-black">{{ target }}</span>
-                  <span class="text-[9px] font-semibold uppercase opacity-60">
-                    {{ target === 200 ? 'Standard' : (target === 100 ? 'Quick' : 'Extended') }}
+                  <span class="text-base font-black">{{ target }} PTS</span>
+                  <span class="text-[9px] font-stamp uppercase tracking-wider opacity-70">
+                    {{ target === 200 ? 'Official Standard' : (target === 100 ? 'Quick Party' : 'Epic Match') }}
                   </span>
                 </button>
               }
@@ -105,12 +105,12 @@ const DEFAULT_NAMES = [
 
           <!-- Player Customization List -->
           <div class="space-y-3">
-            <div class="text-xs font-bold uppercase tracking-wider text-neutral-300 flex items-center justify-between">
+            <div class="text-xs font-stamp font-bold uppercase tracking-wider text-[#1e1b18] flex items-center justify-between">
               <span class="flex items-center gap-1.5">
-                <mat-icon class="text-sm text-neutral-400">badge</mat-icon>
-                <span>Player Names & Colors</span>
+                <mat-icon class="text-sm text-[#8e706b]">badge</mat-icon>
+                <span>Player Order & Identities</span>
               </span>
-              <span class="text-[10px] text-neutral-400 font-normal">Pass-and-play order</span>
+              <span class="text-[10px] text-[#8e706b] font-normal">Clockwise seat rotation</span>
             </div>
 
             <form [formGroup]="setupForm" class="space-y-2.5">
@@ -118,12 +118,12 @@ const DEFAULT_NAMES = [
                 @for (playerGroup of playersArray.controls; track $index; let idx = $index) {
                   <div
                     [formGroupName]="idx"
-                    class="flex items-center gap-3 p-3 rounded-2xl bg-neutral-850/80 border border-neutral-700/80 hover:border-neutral-600 transition"
+                    class="flex items-center gap-3 p-3 rounded-xl bg-[#fffdf8] border border-[#e2bfb9] shadow-xs hover:border-[#8e706b] transition"
                   >
                     <!-- Color Swatch Circle -->
                     <div class="relative shrink-0">
                       <div
-                        class="w-10 h-10 rounded-xl border-2 border-white/20 shadow-md flex items-center justify-center font-black text-white text-sm"
+                        class="w-9 h-9 rounded-full border-2 border-white shadow-sm flex items-center justify-center font-display font-black text-white text-sm"
                         [style.backgroundColor]="playerGroup.get('color')?.value"
                       >
                         {{ idx + 1 }}
@@ -137,7 +137,7 @@ const DEFAULT_NAMES = [
                         formControlName="name"
                         [placeholder]="'Player ' + (idx + 1)"
                         maxlength="20"
-                        class="w-full bg-neutral-900 border border-neutral-700 rounded-xl px-3 py-2 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 font-semibold"
+                        class="w-full bg-[#faf2ed] border border-[#e2bfb9] rounded-lg px-3 py-1.5 text-sm text-[#1e1b18] placeholder-[#8e706b] focus:outline-none focus:border-[#ae291b] focus:ring-1 focus:ring-[#ae291b] font-display font-bold"
                       />
                     </div>
 
@@ -147,10 +147,10 @@ const DEFAULT_NAMES = [
                         <button
                           type="button"
                           (click)="playerGroup.get('color')?.setValue(col)"
-                          class="w-5 h-5 rounded-full transition-transform hover:scale-125 border border-white/20"
+                          class="w-5 h-5 rounded-full transition-transform hover:scale-125 border border-white/80 cursor-pointer"
                           [style.backgroundColor]="col"
                           [class.ring-2]="playerGroup.get('color')?.value === col"
-                          [class.ring-white]="playerGroup.get('color')?.value === col"
+                          [class.ring-[#1e1b18]]="playerGroup.get('color')?.value === col"
                           [attr.aria-label]="'Select color ' + col"
                         ></button>
                       }
@@ -163,18 +163,18 @@ const DEFAULT_NAMES = [
         </div>
 
         <!-- Footer / Action Buttons -->
-        <div class="p-6 border-t border-neutral-800 bg-neutral-950/80 flex items-center justify-between">
-          <div class="text-xs text-neutral-400 flex items-center gap-1.5">
-            <mat-icon class="text-sm text-amber-400">bolt</mat-icon>
-            <span>Pass-and-play ready &bull; 100% Offline</span>
+        <div class="p-6 border-t border-[#e2bfb9] bg-[#faf2ed] flex items-center justify-between">
+          <div class="text-xs text-[#5a413d] flex items-center gap-1.5 font-stamp">
+            <mat-icon class="text-sm text-[#ae291b]">verified</mat-icon>
+            <span>Official Edition 3.1 Rules &bull; 94-Card Deck</span>
           </div>
 
           <button
             type="button"
             (click)="submitSetup()"
-            class="px-6 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-neutral-950 font-black text-sm tracking-wide shadow-lg shadow-amber-500/25 flex items-center gap-2 cursor-pointer transition active:scale-95"
+            class="px-6 py-3.5 rounded-xl bg-[#ae291b] hover:bg-[#d14230] text-white font-display font-black text-sm tracking-wider uppercase shadow-[0_4px_0_rgba(143,16,7,1),0_8px_16px_rgba(174,41,27,0.3)] hover:brightness-105 active:translate-y-1 active:shadow-[0_1px_0_rgba(143,16,7,1),0_2px_4px_rgba(174,41,27,0.3)] flex items-center gap-2 cursor-pointer transition-all"
           >
-            <span>START MATCH</span>
+            <span>START TABLETOP MATCH</span>
             <mat-icon class="text-base">arrow_forward</mat-icon>
           </button>
         </div>

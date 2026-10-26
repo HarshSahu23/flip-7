@@ -8,60 +8,55 @@ import { MatIconModule } from '@angular/material/icon';
   imports: [MatIconModule],
   template: `
     @if (winner(); as w) {
-      <div class="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 select-none">
-        <div class="w-full max-w-lg bg-neutral-900 border-2 border-amber-400/80 rounded-3xl shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in-90 duration-300">
+      <div class="fixed inset-0 z-50 bg-[#1e1b18]/65 backdrop-blur-sm flex items-center justify-center p-4 select-none font-body">
+        <div class="w-full max-w-lg bg-[#fff8f4] border-2 border-[#ae291b] rounded-2xl shadow-[0_25px_60px_rgba(30,27,24,0.35)] overflow-hidden flex flex-col animate-in fade-in zoom-in-90 duration-300">
           <!-- Crown & Banner -->
-          <div class="p-8 text-center bg-gradient-to-b from-amber-500/30 via-neutral-900 to-neutral-900 relative">
-            <div class="w-20 h-20 rounded-3xl bg-amber-400 text-neutral-950 flex items-center justify-center mx-auto mb-3 shadow-xl shadow-amber-400/30">
+          <div class="p-8 text-center bg-[#faf2ed] border-b border-[#e2bfb9] relative">
+            <div class="w-20 h-20 rounded-2xl bg-[#ae291b] text-white flex items-center justify-center mx-auto mb-3 shadow-lg">
               <mat-icon class="text-5xl">military_tech</mat-icon>
             </div>
-
-            <span class="text-xs font-black uppercase tracking-widest text-amber-400 bg-amber-400/20 px-3 py-1 rounded-full border border-amber-400/40">
-              MATCH CHAMPION
+            <span class="text-xs font-stamp font-bold uppercase tracking-widest text-[#8b4c11] bg-[#f4a261]/25 px-3 py-1 rounded-full border border-[#f4a261]/50">
+              TABLETOP CHAMPION
             </span>
-
-            <h1 class="text-4xl font-black text-white tracking-tight mt-3">
+            <h1 class="text-4xl font-display font-black text-[#1e1b18] tracking-tight mt-3">
               {{ w.name }}
             </h1>
-
             <div class="flex items-center justify-center gap-2 mt-2">
-              <span class="text-3xl font-black text-amber-400">{{ w.totalScore }}</span>
-              <span class="text-sm uppercase font-extrabold text-neutral-300">Total Points</span>
+              <span class="text-3xl font-display font-black text-[#ae291b]">{{ w.totalScore }}</span>
+              <span class="text-xs font-stamp uppercase font-bold text-[#8e706b]">Total Points</span>
             </div>
-
-            <p class="text-xs text-neutral-400 mt-2">Target of {{ targetScore() }} points conquered!</p>
+            <p class="text-xs text-[#5a413d] font-stamp mt-2">Target of {{ targetScore() }} points conquered!</p>
           </div>
 
           <!-- Final Scoreboard -->
-          <div class="px-6 py-4 overflow-y-auto space-y-2 max-h-56">
-            <div class="text-[11px] font-extrabold uppercase tracking-wider text-neutral-400 px-1">
+          <div class="px-6 py-4 overflow-y-auto space-y-2 max-h-56 bg-[#fff8f4]">
+            <div class="text-[10px] font-stamp font-bold uppercase tracking-wider text-[#8e706b] px-1 border-b border-[#e2bfb9] pb-1">
               Final Standings
             </div>
-
             <div class="space-y-1.5">
               @for (player of sortedPlayers(); track player.id; let idx = $index) {
                 <div
-                  class="flex items-center justify-between p-2.5 rounded-xl border text-xs"
-                  [class]="idx === 0 ? 'bg-amber-500/20 border-amber-400/60 font-bold text-white' : 'bg-neutral-850 border-neutral-800 text-neutral-300'"
+                  class="flex items-center justify-between p-2.5 rounded-xl border text-xs shadow-xs"
+                  [class]="idx === 0 ? 'bg-[#ffdcc4]/50 border-[#a96428] font-bold text-[#1e1b18]' : 'bg-[#fffdf8] border-[#e2bfb9] text-[#1e1b18]'"
                 >
                   <div class="flex items-center gap-2.5">
-                    <span class="w-5 font-black text-neutral-400">{{ idx + 1 }}</span>
-                    <div class="w-3 h-3 rounded-full" [style.backgroundColor]="player.color"></div>
-                    <span>{{ player.name }}</span>
+                    <span class="w-5 font-stamp font-bold text-[#8e706b]">{{ idx + 1 }}</span>
+                    <div class="w-3.5 h-3.5 rounded-full" [style.backgroundColor]="player.color"></div>
+                    <span class="font-display font-bold">{{ player.name }}</span>
                   </div>
-                  <span class="font-black text-sm">{{ player.totalScore }} pts</span>
+                  <span class="font-display font-black text-sm">{{ player.totalScore }} pts</span>
                 </div>
               }
             </div>
           </div>
 
           <!-- Footer -->
-          <div class="p-6 border-t border-neutral-800 bg-neutral-950 flex items-center justify-between">
-            <span class="text-xs text-neutral-400">Total Rounds: <strong class="text-white">{{ totalRounds() }}</strong></span>
+          <div class="p-6 border-t border-[#e2bfb9] bg-[#faf2ed] flex items-center justify-between">
+            <span class="text-xs text-[#5a413d] font-stamp">Total Rounds: <strong class="text-[#1e1b18]">{{ totalRounds() }}</strong></span>
             <button
               type="button"
               (click)="restart.emit()"
-              class="px-6 py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-neutral-950 font-black text-sm tracking-wide shadow-lg shadow-amber-500/25 flex items-center gap-2 cursor-pointer transition active:scale-95"
+              class="px-6 py-3 rounded-xl bg-[#ae291b] hover:bg-[#d14230] text-white font-display font-black text-sm tracking-wider uppercase shadow-[0_4px_0_rgba(143,16,7,1),0_8px_16px_rgba(174,41,27,0.3)] hover:brightness-105 active:translate-y-1 active:shadow-[0_1px_0_rgba(143,16,7,1),0_2px_4px_rgba(174,41,27,0.3)] flex items-center gap-2 cursor-pointer transition-all"
             >
               <mat-icon class="text-base">refresh</mat-icon>
               <span>PLAY AGAIN</span>
