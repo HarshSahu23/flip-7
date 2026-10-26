@@ -12,7 +12,7 @@ export interface Card {
   actionKind?: ActionKind;
   // For modifier cards
   modifierKind?: ModifierKind;
-  modifierValue?: number; // e.g. 1, 2, 3, 4, 5 for bonus, 2 for multiplier
+  modifierValue?: number; // e.g. 2, 4, 6, 8, 10 for bonus, 2 for multiplier
   label: string;
   subLabel?: string;
   colorTheme: 'blue' | 'purple' | 'amber' | 'emerald' | 'rose' | 'cyan' | 'gold';
@@ -44,7 +44,7 @@ export interface CardCountStat {
   isBustHazardForActivePlayer: boolean;
 }
 
-// Triangular distribution for number cards (0 to 12)
+// Triangular distribution for number cards (0 to 12) = 79 cards total
 export const NUMBER_CARD_COUNTS: Record<number, number> = {
   0: 1,
   1: 1,
@@ -78,7 +78,10 @@ export const COLOR_THEMES_BY_NUMBER: Record<number, Card['colorTheme']> = {
 };
 
 /**
- * Creates the official 94-card Flip 7 deck
+ * Creates the official 94-card Flip 7 deck (Edition 3.1):
+ * - 79 Number Cards (0 to 12)
+ * - 9 Action Cards (Second Chance x3, Freeze x3, Flip Three x3)
+ * - 6 Modifier Cards (+2, +4, +6, +8, +10, x2)
  */
 export function createOfficialDeck(): Card[] {
   const cards: Card[] = [];
@@ -93,7 +96,7 @@ export function createOfficialDeck(): Card[] {
         type: 'number',
         numberValue: num,
         label: num.toString(),
-        subLabel: num === 7 ? 'FLIP 7 KEY CARD' : `Number ${num}`,
+        subLabel: num === 7 ? '★ FLIP 7 KEY CARD ★' : `Number ${num}`,
         colorTheme: COLOR_THEMES_BY_NUMBER[num],
       });
     }
@@ -136,9 +139,8 @@ export function createOfficialDeck(): Card[] {
     });
   }
 
-  // 3. Modifier Cards -> 6 cards total
-  // Bonus Cards: +1, +2, +3, +4, +5 (1 each)
-  const bonuses = [1, 2, 3, 4, 5];
+  // 3. Modifier Cards -> 6 cards total: +2, +4, +6, +8, +10 (1 each) and x2 (1)
+  const bonuses = [2, 4, 6, 8, 10];
   for (const bonus of bonuses) {
     cards.push({
       id: `mod-bonus-${bonus}-${seq++}`,
@@ -146,7 +148,7 @@ export function createOfficialDeck(): Card[] {
       modifierKind: 'bonus',
       modifierValue: bonus,
       label: `+${bonus}`,
-      subLabel: `Adds ${bonus} to round points`,
+      subLabel: `Adds ${bonus} bonus points`,
       colorTheme: 'emerald',
     });
   }
@@ -158,7 +160,7 @@ export function createOfficialDeck(): Card[] {
     modifierKind: 'multiplier',
     modifierValue: 2,
     label: 'x2',
-    subLabel: 'Doubles total round points',
+    subLabel: 'Doubles sum of number cards',
     colorTheme: 'gold',
   });
 
@@ -178,7 +180,11 @@ export function shuffleDeck<T>(array: T[], randomFn = Math.random): T[] {
 }
 
 /**
- * Calculates current potential or banked points for a set of round cards
+ * Calculates current potential or banked points for a set of round cards.
+ * Official Flip 7 Formula:
+ * First multiply the sum of your Number cards x2 (if x2 held), then add additional Modifier cards (+2..+10).
+ * If Flip 7 achieved (7 unique numbers), add +15 points bonus.
+ * If busted, total is 0.
  */
 export function calculateRoundPoints(
   cards: Card[],
@@ -202,27 +208,24 @@ export function calculateRoundPoints(
     };
   }
 
-  // Find unique numbers
+  // Find unique numbers (only unique number values score)
   const numberCards = cards.filter((c) => c.type === 'number' && typeof c.numberValue === 'number');
   const uniqueNumbers = Array.from(new Set(numberCards.map((c) => c.numberValue as number))).sort((a, b) => a - b);
   const numberPoints = uniqueNumbers.reduce((sum, n) => sum + n, 0);
 
-  // Bonus points (+1 .. +5)
+  // Modifier Bonus points (+2, +4, +6, +8, +10)
   const bonusCards = cards.filter((c) => c.type === 'modifier' && c.modifierKind === 'bonus');
   const bonusPoints = bonusCards.reduce((sum, c) => sum + (c.modifierValue || 0), 0);
 
-  // Multipliers (x2)
-  const multiplierCards = cards.filter((c) => c.type === 'modifier' && c.modifierKind === 'multiplier');
-  let multiplier = 1;
-  for (const m of multiplierCards) {
-    multiplier *= (m.modifierValue || 2);
-  }
+  // Multiplier (x2)
+  const hasMultiplier = cards.some((c) => c.type === 'modifier' && c.modifierKind === 'multiplier');
+  const multiplier = hasMultiplier ? 2 : 1;
 
   // Flip 7 bonus
   const flipSevenBonus = options.hasFlipSevenBonus ? 15 : 0;
 
-  const basePoints = numberPoints + bonusPoints;
-  const totalPoints = basePoints * multiplier + flipSevenBonus;
+  // Official Flip 7 Rule: (Number cards sum * multiplier) + Modifier cards + Flip 7 bonus
+  const totalPoints = numberPoints * multiplier + bonusPoints + flipSevenBonus;
 
   return {
     numberPoints,
@@ -336,7 +339,7 @@ export function calculateOddsMatrix(
     isBustHazardForActivePlayer: false,
   });
 
-  // Modifiers (+1 to +5, x2)
+  // Modifiers (+2, +4, +6, +8, +10, x2)
   const modsInDeck = deckRemaining.filter((c) => c.type === 'modifier').length;
   stats.push({
     key: 'modifiers-all',

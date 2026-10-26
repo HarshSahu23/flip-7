@@ -66,7 +66,7 @@ import { MatIconModule } from '@angular/material/icon';
             >
               @if (p.status === 'active' && isActiveTurn()) {
                 <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span>
-                <span>Active Turn</span>
+                <span>{{ isInitialDeal() ? 'Dealing' : 'Active Turn' }}</span>
               } @else if (p.status === 'banked') {
                 <mat-icon class="text-[11px] scale-75">check_circle</mat-icon>
                 <span>Banked</span>
@@ -166,6 +166,7 @@ export class PlayerTile {
   player = input.required<Player>();
   isActiveTurn = input<boolean>(false);
   isDealer = input<boolean>(false);
+  isInitialDeal = input<boolean>(false);
   targetScore = input<number>(200);
 
   uniqueNumberCount = computed(() => {

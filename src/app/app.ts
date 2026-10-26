@@ -15,6 +15,7 @@ import {
   executeHit,
   executeStay,
   resolveActionTarget,
+  canPlayerStay,
 } from './game/rules';
 import { sounds } from './game/audio';
 import { ConfettiEngine } from './game/confetti';
@@ -92,16 +93,7 @@ export class App implements OnInit {
   });
 
   canStay = computed(() => {
-    const s = this.gameState();
-    const p = this.activePlayer();
-    return (
-      s.phase === 'playing' &&
-      p !== null &&
-      p.status === 'active' &&
-      !s.pendingAction &&
-      !s.flipThreeQueue && // Cannot stay if forced in Flip Three
-      !this.isFlippingCard()
-    );
+    return canPlayerStay(this.gameState()) && !this.isFlippingCard();
   });
 
   playerGridClass = computed(() => {

@@ -45,6 +45,12 @@
           <span class="text-neutral-400 font-semibold">TARGET</span>
           <strong class="text-white font-black">{{ gameState().targetScore }} pts</strong>
         </div>
+        @if (gameState().stage === 'initial-deal') {
+          <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40">
+            <mat-icon class="text-xs">autorenew</mat-icon>
+            <span class="font-extrabold uppercase tracking-wider text-[10px]">Initial Deal</span>
+          </div>
+        }
       </div>
     </div>
 
@@ -52,7 +58,9 @@
     @if (activePlayer(); as ap) {
       <div class="hidden md:flex items-center gap-2 px-3.5 py-1 rounded-full bg-neutral-900/90 border border-amber-500/40 shadow-sm shadow-amber-500/10">
         <div class="w-2.5 h-2.5 rounded-full animate-ping" [style.backgroundColor]="ap.color"></div>
-        <span class="text-xs text-neutral-300">Turn:</span>
+        <span class="text-xs text-neutral-300">
+          {{ gameState().stage === 'initial-deal' ? 'Dealing to:' : 'Turn:' }}
+        </span>
         <strong class="text-xs font-bold text-white">{{ ap.name }}</strong>
         @if (gameState().flipThreeQueue; as f3) {
           <span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/40 font-extrabold uppercase">
@@ -197,6 +205,10 @@
             <span class="text-amber-300 animate-pulse flex items-center gap-1 justify-center">
               <mat-icon class="text-sm">autorenew</mat-icon> Dealing card...
             </span>
+          } @else if (gameState().stage === 'initial-deal') {
+            <span class="text-amber-300">
+              Stage 1: Dealing initial card to <strong>{{ activePlayer()?.name }}</strong>
+            </span>
           } @else if (activePlayer(); as ap) {
             <span class="text-neutral-300">
               {{ ap.name }}'s Turn &bull; Potential: <strong class="text-amber-400 font-extrabold text-sm">{{ ap.roundScore }} pts</strong>
@@ -206,8 +218,8 @@
       </div>
 
       <!-- Right: Main Gameplay Controls (Large Hit / Stay Buttons) -->
-      <div class="flex flex-col gap-2.5 w-44">
-        <!-- HIT / FLIP CARD BUTTON -->
+      <div class="flex flex-col gap-2.5 w-48">
+        <!-- HIT / FLIP / DEAL CARD BUTTON -->
         <button
           type="button"
           (click)="onHit()"
@@ -216,7 +228,7 @@
         >
           <div class="flex items-center gap-2">
             <mat-icon class="text-xl">style</mat-icon>
-            <span class="text-base">HIT</span>
+            <span class="text-base">{{ gameState().stage === 'initial-deal' ? 'DEAL' : 'HIT' }}</span>
           </div>
           <kbd class="px-1.5 py-0.5 rounded bg-black/25 text-[10px] font-mono font-bold text-neutral-900 border border-black/20">
             Space
@@ -228,6 +240,7 @@
           type="button"
           (click)="onStay()"
           [disabled]="!canStay()"
+          [title]="!canStay() ? 'Must have at least 1 card in front of you to Stay' : 'Bank current round points'"
           class="relative w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 text-white font-black text-sm tracking-wide shadow-xl shadow-emerald-950/40 border border-emerald-400/30 flex items-center justify-between cursor-pointer transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none"
         >
           <div class="flex items-center gap-2">
@@ -240,7 +253,13 @@
         </button>
 
         <div class="text-[10px] text-center text-neutral-400">
-          Pass & play on shared laptop
+          @if (gameState().stage === 'initial-deal') {
+            <span>Dealing 1 card each clockwise</span>
+          } @else if (!canStay() && activePlayer()?.roundCards?.length === 0) {
+            <span class="text-amber-400/90 font-semibold">Must hit (0 cards)</span>
+          } @else {
+            <span>Pass & play on shared laptop</span>
+          }
         </div>
       </div>
     </div>
@@ -252,6 +271,7 @@
           [player]="player"
           [isActiveTurn]="gameState().activePlayerIndex === idx && gameState().phase === 'playing'"
           [isDealer]="gameState().dealerIndex === idx"
+          [isInitialDeal]="gameState().stage === 'initial-deal'"
           [targetScore]="gameState().targetScore"
         />
       }

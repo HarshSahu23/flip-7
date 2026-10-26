@@ -15,8 +15,8 @@ import { MatIconModule } from '@angular/material/icon';
               <mat-icon class="text-2xl">menu_book</mat-icon>
             </div>
             <div>
-              <h2 class="text-lg font-black text-white tracking-tight uppercase">Official Flip 7 Rules Guide</h2>
-              <p class="text-xs text-neutral-400">Press your luck, dodge duplicates, race to target points</p>
+              <h2 class="text-lg font-black text-white tracking-tight uppercase">Official Flip 7 Rules Guide (Edition 3.1)</h2>
+              <p class="text-xs text-neutral-400">Strict official ruleset & scoring mechanics</p>
             </div>
           </div>
           <button
@@ -35,10 +35,10 @@ import { MatIconModule } from '@angular/material/icon';
           <div class="space-y-1.5">
             <h3 class="font-extrabold text-amber-400 uppercase text-xs tracking-wider flex items-center gap-1.5">
               <mat-icon class="text-sm">flag</mat-icon>
-              <span>1. The Objective</span>
+              <span>1. The Objective & Target Score</span>
             </h3>
             <p class="text-xs leading-relaxed text-neutral-300">
-              Score points by flipping number cards without drawing any duplicate number in your round hand. First player to reach the winning target score (default 200 points) wins the match!
+              Score points by accumulating unique number cards and modifiers. If you draw a duplicate number, you BUST (lose all round cards and score 0)! First player to reach the winning target score (default 200 points) wins the match!
             </p>
           </div>
 
@@ -46,12 +46,12 @@ import { MatIconModule } from '@angular/material/icon';
           <div class="space-y-1.5">
             <h3 class="font-extrabold text-amber-400 uppercase text-xs tracking-wider flex items-center gap-1.5">
               <mat-icon class="text-sm">style</mat-icon>
-              <span>2. Triangular Deck Distribution (94 Total Cards)</span>
+              <span>2. Official Deck Composition (94 Cards Total)</span>
             </h3>
             <div class="grid grid-cols-2 gap-2 text-xs">
               <div class="p-2.5 rounded-xl bg-neutral-850 border border-neutral-800">
                 <strong class="text-white">79 Number Cards (0 to 12):</strong>
-                <p class="text-neutral-400 mt-1">Each card's number equals its quantity in the deck! (0 has 1, 1 has 1, 2 has 2, ..., 12 has 12). Higher numbers are worth more points, but carry much higher duplicate risk!</p>
+                <p class="text-neutral-400 mt-1">Each card's number equals its exact quantity in the deck: 0 (1), 1 (1), 2 (2), ..., 12 (12). Number 7 has 7 copies and triggers the Flip 7 jackpot condition.</p>
               </div>
               <div class="p-2.5 rounded-xl bg-neutral-850 border border-neutral-800">
                 <strong class="text-white">9 Action Cards:</strong>
@@ -64,50 +64,57 @@ import { MatIconModule } from '@angular/material/icon';
             </div>
             <div class="p-2.5 rounded-xl bg-neutral-850 border border-neutral-800 text-xs">
               <strong class="text-white">6 Modifier Cards:</strong>
-              <span class="text-neutral-400 ml-1">Bonus cards (<strong class="text-emerald-400">+1, +2, +3, +4, +5</strong>) add directly to round points. Multiplier (<strong class="text-amber-400">x2</strong>) doubles your round score!</span>
+              <span class="text-neutral-400 ml-1">Bonus cards (<strong class="text-emerald-400">+2, +4, +6, +8, +10</strong>) add directly to points. Multiplier (<strong class="text-amber-400">x2</strong>) doubles the sum of your Number cards!</span>
             </div>
           </div>
 
-          <!-- 3. Turn Actions: Hit or Stay -->
-          <div class="space-y-1.5">
-            <h3 class="font-extrabold text-amber-400 uppercase text-xs tracking-wider flex items-center gap-1.5">
-              <mat-icon class="text-sm">touch_app</mat-icon>
-              <span>3. On Your Turn (Hit or Stay)</span>
+          <!-- 3. Official Scoring Formula -->
+          <div class="p-3 rounded-2xl bg-amber-950/30 border border-amber-500/40 text-xs space-y-1">
+            <h3 class="font-extrabold text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
+              <mat-icon class="text-sm">calculate</mat-icon>
+              <span>3. Official Scoring Formula</span>
             </h3>
-            <ul class="text-xs space-y-1 list-disc list-inside text-neutral-300">
-              <li><strong class="text-white">HIT (Spacebar):</strong> Flip another card from the deck. If it does not duplicate any number card you already hold, you keep it and may hit again or stay.</li>
-              <li><strong class="text-white">STAY (Enter or S):</strong> Bank all your current cards and points permanently into your total score and sit out for the remainder of the round.</li>
-              <li><strong class="text-rose-400">BUST:</strong> If you draw a number you already hold, you BUST! You lose all points for the round, unless you have an active <em>Second Chance</em> shield!</li>
-            </ul>
-          </div>
-
-          <!-- 4. The Flip 7 Win Condition -->
-          <div class="space-y-1.5 p-3 rounded-2xl bg-amber-950/30 border border-amber-500/40">
-            <h3 class="font-extrabold text-amber-300 uppercase text-xs tracking-wider flex items-center gap-1.5">
-              <mat-icon class="text-sm">stars</mat-icon>
-              <span>4. The "Flip 7" Jackpot Instant Round Win!</span>
-            </h3>
-            <p class="text-xs leading-relaxed text-amber-100">
-              If any player collects <strong>7 unique number cards</strong> in a single round, the round ends immediately! That player earns a <strong>+15 bonus points</strong> on top of their hand, and all other active players automatically bank whatever points they currently have!
+            <div class="font-mono text-amber-200 font-bold">
+              Total Points = (Sum of Number Cards &times; Multiplier) + Modifier Cards + Flip 7 Bonus
+            </div>
+            <p class="text-[11px] text-neutral-300 mt-1 leading-relaxed">
+              First multiply the sum of your Number cards by 2 (if you have the x2 card), then add your additional Modifier cards (+2..+10). If you have only a +8 and no number cards, you score 8 points. If you have only x2 and no number cards, you score 0.
             </p>
           </div>
 
-          <!-- 5. Keyboard Controls -->
+          <!-- 4. Two-Stage Round Flow -->
           <div class="space-y-1.5">
             <h3 class="font-extrabold text-amber-400 uppercase text-xs tracking-wider flex items-center gap-1.5">
-              <mat-icon class="text-sm">keyboard</mat-icon>
-              <span>5. Party Hotkeys</span>
+              <mat-icon class="text-sm">autorenew</mat-icon>
+              <span>4. Two-Stage Round Flow</span>
             </h3>
-            <div class="grid grid-cols-2 gap-2 text-xs">
-              <div class="p-2 rounded-xl bg-neutral-800/80 border border-neutral-700 flex items-center justify-between">
-                <span>Hit / Flip Card</span>
-                <kbd class="px-2 py-0.5 rounded bg-neutral-900 border border-neutral-600 font-mono font-bold text-white">Space</kbd>
-              </div>
-              <div class="p-2 rounded-xl bg-neutral-800/80 border border-neutral-700 flex items-center justify-between">
-                <span>Stay / Bank Points</span>
-                <kbd class="px-2 py-0.5 rounded bg-neutral-900 border border-neutral-600 font-mono font-bold text-white">Enter / S</kbd>
-              </div>
+            <div class="space-y-1 text-xs text-neutral-300">
+              <p><strong>Stage A (Initial Deal):</strong> Dealer deals 1 card face-up to each player in turn order. Any Action cards drawn pause the deal immediately to be resolved, then the deal resumes.</p>
+              <p><strong>Stage B (Turn Loop):</strong> Beginning with the player to the left of the dealer, players take turns choosing to <strong>Hit (draw 1 card)</strong> or <strong>Stay (bank points)</strong>. Each voluntary Hit draws 1 card, then turn passes clockwise!</p>
+              <p><strong>Stay Eligibility:</strong> Per official rules, you may only Stay if you currently have at least 1 card in front of you. If you have 0 cards, you must Hit.</p>
             </div>
+          </div>
+
+          <!-- 5. Flip Three Resolution -->
+          <div class="space-y-1.5">
+            <h3 class="font-extrabold text-amber-400 uppercase text-xs tracking-wider flex items-center gap-1.5">
+              <mat-icon class="text-sm">filter_3</mat-icon>
+              <span>5. Flip Three & Queued Actions</span>
+            </h3>
+            <p class="text-xs leading-relaxed text-neutral-300">
+              Target player must draw 3 consecutive cards. All cards (Number, Modifier, Action) count toward the 3. If another Freeze or Flip Three is drawn, it is queued and resolved AFTER all 3 cards complete (unless the player busts, in which case queued actions are discarded). Normal turn order resumes where it was interrupted.
+            </p>
+          </div>
+
+          <!-- 6. Flip 7 Instant Win -->
+          <div class="p-3 rounded-2xl bg-amber-950/30 border border-amber-500/40 text-xs">
+            <h3 class="font-extrabold text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
+              <mat-icon class="text-sm">stars</mat-icon>
+              <span>6. The "Flip 7" Jackpot (+15 Points)</span>
+            </h3>
+            <p class="text-[11px] text-amber-100 mt-1">
+              Collecting 7 unique number cards in one round instantly ends the round! That player receives a +15 point bonus on top of their hand, and all other active players automatically bank their current hands.
+            </p>
           </div>
         </div>
 
