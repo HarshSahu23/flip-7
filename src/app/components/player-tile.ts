@@ -10,69 +10,72 @@ import { MatIconModule } from '@angular/material/icon';
   template: `
     @if (player(); as p) {
       <div
-        class="relative flex flex-col justify-between rounded-xl border transition-all duration-300 p-3 h-full overflow-hidden select-none bg-[#fffdf8]"
+        class="relative flex flex-col justify-between rounded-xl transition-all duration-300 p-4 h-full overflow-hidden select-none"
         [class]="containerClasses()"
       >
-        <!-- Active Turn Spotlight Top Edge Indicator -->
+        <!-- Active Turn Washi Tape Tab -->
         @if (isActiveTurn()) {
-          <div class="absolute top-0 left-0 right-0 h-1 bg-[#ae291b]"></div>
+          <div class="absolute -top-1.5 left-8 washi-tape-primary text-white typo-label-stamp px-3 py-1 rounded shadow-sm uppercase tracking-widest font-bold rotate-[-2deg] z-20"
+            style="background-color: rgba(224,77,58,0.95);">
+            Active Turn
+          </div>
         }
 
         <!-- Top Row: Avatar, Name, Total Score & Status -->
         <div class="flex items-center justify-between gap-2 relative z-10">
-          <div class="flex items-center gap-2 min-w-0">
-            <!-- Custom Stamped Avatar Seal -->
+          <div class="flex items-center gap-2.5 min-w-0">
+            <!-- Stamped Avatar Seal -->
             <div
-              class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-white shadow-sm shrink-0 border border-white/60"
+              class="w-10 h-10 rounded-full flex items-center justify-center font-display font-bold text-sm text-white shrink-0 border-2 border-white/60"
+              [class]="isActiveTurn() ? 'shadow-md ring-2 ring-[#E04D3A]' : 'shadow-sm'"
               [style.backgroundColor]="p.color"
             >
-              <mat-icon class="text-sm">person</mat-icon>
+              {{ p.name.charAt(0).toUpperCase() }}
             </div>
-            
+
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
-                <h3 class="font-display font-bold text-sm text-[#1e1b18] truncate tracking-tight">{{ p.name }}</h3>
+                <h3 class="font-display font-black text-sm text-[#1e1b18] truncate tracking-tight">{{ p.name }}</h3>
                 @if (isDealer()) {
-                  <span class="text-[9px] px-1.5 py-0.2 rounded bg-[#f4a261]/20 text-[#8b4c11] font-stamp font-bold border border-[#f4a261]/40 uppercase">
+                  <span class="typo-label-stamp px-1.5 py-0.5 rounded bg-[#ffdcc4] text-[#8b4c11] border border-[#F4A261]/40 uppercase">
                     Dealer
                   </span>
                 }
               </div>
-              <div class="flex items-center gap-1 text-[11px] text-[#5a413d]">
-                <span class="font-stamp text-[10px] uppercase tracking-wider">Score:</span>
-                <strong class="text-[#1e1b18] font-display font-extrabold text-xs">{{ p.totalScore }}</strong>
-                <span class="text-[9px] text-[#8e706b]">pts</span>
+              <div class="flex items-center gap-1">
+                <span class="typo-label-stamp text-[#5a413d] uppercase tracking-wider">Bank:</span>
+                <strong class="font-display font-black text-sm text-[#1e1b18]" [class.text-[#E04D3A]]="isActiveTurn()">{{ p.totalScore }} <span class="typo-label-stamp text-[#8b4c11]">PTS</span></strong>
               </div>
             </div>
           </div>
 
           <!-- Status & Shield Badges -->
-          <div class="flex items-center gap-1 shrink-0">
+          <div class="flex items-center gap-1.5 shrink-0">
             @if (p.hasSecondChance) {
               <div
-                class="flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-[#2a9d8f]/15 border border-[#2a9d8f]/40 text-[#2a9d8f] text-[10px] font-stamp font-bold shadow-sm"
+                class="flex items-center gap-1 px-2 py-1 rounded-md bg-[#485f84] text-white typo-label-stamp font-bold shadow-sm animate-pulse"
                 title="Second Chance Shield Active"
               >
-                <mat-icon class="text-xs scale-75">shield</mat-icon>
-                <span>Shielded</span>
+                <mat-icon class="text-xs">shield</mat-icon>
+                <span>Shield</span>
               </div>
             }
 
             <span
-              class="px-2 py-0.5 rounded-md text-[10px] font-stamp font-bold uppercase tracking-wider border shadow-sm flex items-center gap-1"
+              class="px-2.5 py-1 rounded-md typo-label-stamp font-bold uppercase tracking-wider flex items-center gap-1 shadow-sm"
               [class]="statusBadgeClasses()"
             >
               @if (p.status === 'active' && isActiveTurn()) {
-                <span class="w-1.5 h-1.5 rounded-full bg-[#ae291b] animate-ping"></span>
+                <span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
                 <span>{{ isInitialDeal() ? 'Dealing' : 'Turn' }}</span>
               } @else if (p.status === 'banked') {
-                <mat-icon class="text-[11px] scale-75">check_circle</mat-icon>
-                <span>Banked</span>
+                <mat-icon class="text-xs">check_circle</mat-icon>
+                <span>Locked</span>
               } @else if (p.status === 'busted') {
-                <mat-icon class="text-[11px] scale-75">cancel</mat-icon>
-                <span>Busted</span>
+                <mat-icon class="text-xs">cancel</mat-icon>
+                <span>Bust</span>
               } @else if (p.status === 'frozen') {
-                <mat-icon class="text-[11px] scale-75">ac_unit</mat-icon>
+                <mat-icon class="text-xs">ac_unit</mat-icon>
                 <span>Frozen</span>
               } @else {
                 <span>Waiting</span>
@@ -82,55 +85,54 @@ import { MatIconModule } from '@angular/material/icon';
         </div>
 
         <!-- Center: Round Potential Score vs Flip 7 Gauge -->
-        <div class="my-2 px-3 py-1.5 rounded-lg bg-[#faf2ed] border border-[#e2bfb9]/40 flex items-center justify-between relative z-10 shadow-inner">
+        <div class="my-2 px-3 py-2 rounded-lg bg-[#faf2ed] border border-[#e2bfb9]/40 flex items-center justify-between relative z-10 shadow-[0_1px_2px_rgba(30,27,24,0.06),inset_0_1px_1px_rgba(255,255,255,0.6)]">
           <div class="flex flex-col">
-            <span class="text-[9px] uppercase font-stamp font-bold tracking-wider text-[#8e706b]">Round Value</span>
+            <span class="typo-label-stamp text-[#8e706b] uppercase tracking-wider">At Stake Now</span>
             <div class="flex items-baseline gap-1">
               <span
-                class="text-xl font-display font-extrabold tracking-tight leading-none"
-                [class.text-[#ae291b]]="p.status === 'active'"
+                class="font-display font-black text-xl tracking-tight leading-none deboss"
+                [class.text-[#E04D3A]]="p.status === 'active'"
                 [class.text-[#2a9d8f]]="p.status === 'banked' || p.status === 'frozen'"
                 [class.text-[#8e706b]]="p.status === 'busted'"
               >
                 {{ p.status === 'busted' ? '0' : (p.roundScore || 0) }}
               </span>
-              <span class="text-[9px] text-[#8e706b] font-stamp">PTS</span>
+              <span class="typo-label-stamp text-[#8e706b]">PTS</span>
             </div>
           </div>
 
-          <!-- Flip 7 Gauge (Unique number cards count towards 7) -->
+          <!-- Flip 7 Gauge (mini pip track) -->
           <div class="flex flex-col items-end">
-            <div class="flex items-center gap-1 text-[10px] font-stamp font-bold text-[#1e1b18]">
-              <mat-icon class="text-xs text-[#f4a261]">stars</mat-icon>
+            <div class="flex items-center gap-1 typo-label-stamp text-[#1e1b18]">
+              <mat-icon class="text-xs text-[#8b4c11]">stars</mat-icon>
               <span>{{ uniqueNumberCount() }}/7 UNIQUE</span>
             </div>
-            <!-- Progress mini pips -->
             <div class="flex items-center gap-1 mt-1">
               @for (idx of [0, 1, 2, 3, 4, 5, 6]; track idx) {
                 <div
-                  class="w-2 h-2 rounded-full transition-all duration-300"
-                  [class]="idx < uniqueNumberCount() ? 'bg-[#ae291b] shadow-sm scale-110' : 'bg-[#e0d9d3] border border-[#8e706b]/20'"
+                  class="w-2.5 h-3.5 rounded-sm transition-all duration-300"
+                  [class]="idx < uniqueNumberCount() ? 'bg-[#E04D3A] shadow-sm' : 'bg-[#e0d9d3]'"
                 ></div>
               }
             </div>
           </div>
         </div>
 
-        <!-- Bottom: Real Mini Card Spread -->
+        <!-- Bottom: Mini Card Spread -->
         <div class="relative z-10 flex-1 flex flex-col justify-end">
-          <div class="flex items-center justify-between text-[10px] text-[#8e706b] font-stamp mb-1 px-0.5">
+          <div class="flex items-center justify-between typo-label-stamp text-[#8e706b] mb-1.5 px-0.5">
             <span>HAND ({{ p.roundCards.length }})</span>
             @if (p.hasFlipSevenBonus) {
-              <span class="text-[#ae291b] font-bold flex items-center gap-0.5 animate-bounce">
+              <span class="text-[#E04D3A] font-bold flex items-center gap-0.5 animate-bounce">
                 <mat-icon class="text-xs">emoji_events</mat-icon> +15 FLIP 7 BONUS!
               </span>
             }
           </div>
 
           @if (p.roundCards.length === 0) {
-            <div class="h-14 rounded-lg border border-dashed border-[#8e706b]/30 bg-[#f4ece7]/50 flex items-center justify-center text-[#8e706b] text-xs font-stamp">
+            <div class="h-14 rounded-lg border border-dashed border-[#8e706b]/30 bg-[#f4ece7]/50 flex items-center justify-center text-[#8e706b] typo-body-sm">
               @if (p.status === 'busted') {
-                <span class="text-[#ae291b] font-bold flex items-center gap-1">
+                <span class="text-[#E04D3A] font-bold flex items-center gap-1">
                   <mat-icon class="text-sm">close</mat-icon> BUSTED (0 PTS)
                 </span>
               } @else {
@@ -138,9 +140,9 @@ import { MatIconModule } from '@angular/material/icon';
               }
             </div>
           } @else {
-            <div class="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full">
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full hover:gap-2 transition-all duration-300">
               @for (card of p.roundCards; track card.id) {
-                <div class="shrink-0 transition-transform hover:-translate-y-1">
+                <div class="shrink-0 transition-transform duration-200 hover:-translate-y-2 hover:z-20">
                   <app-card-view [card]="card" size="small" [isBusted]="p.status === 'busted'" />
                 </div>
               }
@@ -148,11 +150,22 @@ import { MatIconModule } from '@angular/material/icon';
           }
         </div>
 
-        <!-- Busted Stamped Overlay -->
+        <!-- Busted Stamped Overlay (Risograph rubber stamp look) -->
         @if (p.status === 'busted') {
-          <div class="absolute inset-0 bg-[#fff8f4]/80 backdrop-blur-[1px] flex flex-col items-center justify-center z-20 pointer-events-none">
-            <div class="border-2 border-[#ae291b] text-[#ae291b] px-4 py-1 rounded font-display font-black tracking-widest text-base uppercase rotate-[-8deg] shadow-sm">
-              BUSTED &bull; 0 PTS
+          <div class="absolute inset-0 bg-[#fff8f4]/80 backdrop-blur-[1px] flex items-center justify-center z-20 pointer-events-none">
+            <div class="rotate-[-14deg] bg-[#E04D3A] text-white px-5 py-1.5 rounded shadow-lg font-display font-black text-base uppercase tracking-widest flex items-center gap-1.5 mix-blend-multiply">
+              <mat-icon class="text-lg">warning</mat-icon>
+              <span>BUSTED!</span>
+            </div>
+          </div>
+        }
+
+        <!-- Banked Stamp Overlay -->
+        @if (p.status === 'banked' && p.roundScore > 0) {
+          <div class="absolute inset-0 flex items-center justify-center pointer-events-none z-15">
+            <div class="rotate-[-8deg] bg-[#eee7e1]/90 text-[#8b4c11] px-4 py-1.5 rounded shadow-sm font-display font-black text-sm uppercase tracking-widest mix-blend-multiply flex items-center gap-1.5">
+              <mat-icon class="text-lg">verified</mat-icon>
+              <span>BANKED (+{{ p.roundScore }})</span>
             </div>
           </div>
         }
@@ -182,23 +195,28 @@ export class PlayerTile {
     const p = this.player();
     const active = this.isActiveTurn();
 
+    // Active player: elevated with vermilion glow
     if (active) {
-      return 'border-[#ae291b] shadow-[0_4px_16px_rgba(174,41,27,0.18)] ring-2 ring-[#ae291b]/20';
+      return 'bg-[#ffffff] border border-[#E04D3A]/30 shadow-[0_12px_28px_rgba(224,77,58,0.12),0_2px_4px_rgba(30,27,24,0.06)] ring-1 ring-[#E04D3A]/20';
     }
 
+    // Banked: settled, slight opacity
     if (p.status === 'banked') {
-      return 'border-[#2a9d8f]/40 shadow-sm';
+      return 'bg-[#f4ece7] border border-[#e2bfb9]/60 shadow-[0_2px_8px_rgba(30,27,24,0.06)] opacity-95';
     }
 
+    // Frozen: cool cobalt tint
     if (p.status === 'frozen') {
-      return 'border-[#1d3557]/40 shadow-sm';
+      return 'bg-[#f4ece7] border border-[#1d3557]/30 shadow-sm';
     }
 
+    // Busted: faded
     if (p.status === 'busted') {
-      return 'border-[#ae291b]/30 opacity-70';
+      return 'bg-[#faf2ed] border border-[#e2bfb9]/40 shadow-[0_2px_8px_rgba(30,27,24,0.06)] opacity-75';
     }
 
-    return 'border-[#e2bfb9]/70 shadow-sm hover:border-[#8e706b]';
+    // Default waiting
+    return 'bg-[#fffdf8] border border-[#e2bfb9]/70 shadow-[0_4px_14px_rgba(72,95,132,0.1)] hover:border-[#8e706b] hover:shadow-md transition-shadow';
   }
 
   statusBadgeClasses(): string {
@@ -206,18 +224,18 @@ export class PlayerTile {
     const active = this.isActiveTurn();
 
     if (active) {
-      return 'bg-[#ae291b] text-white border-[#ae291b]';
+      return 'bg-[#E04D3A] text-white';
     }
 
     switch (p.status) {
       case 'banked':
-        return 'bg-[#2a9d8f]/15 text-[#2a9d8f] border-[#2a9d8f]/40';
+        return 'bg-[#eee7e1] text-[#8b4c11] border border-[#e2bfb9]';
       case 'frozen':
-        return 'bg-[#1d3557]/15 text-[#1d3557] border-[#1d3557]/40';
+        return 'bg-[#1d3557]/15 text-[#1d3557] border border-[#1d3557]/30';
       case 'busted':
-        return 'bg-[#ae291b]/15 text-[#ae291b] border-[#ae291b]/40';
+        return 'bg-[#ffdad6] text-[#ba1a1a] border border-[#ba1a1a]/30';
       default:
-        return 'bg-[#f4ece7] text-[#5a413d] border-[#e2bfb9]';
+        return 'bg-[#f4ece7] text-[#5a413d] border border-[#e2bfb9]';
     }
   }
 }

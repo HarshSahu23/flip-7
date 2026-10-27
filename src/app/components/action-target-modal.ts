@@ -10,24 +10,24 @@ import { MatIconModule } from '@angular/material/icon';
   imports: [CardView, MatIconModule],
   template: `
     @if (prompt(); as p) {
-      <div class="fixed inset-0 z-50 bg-[#1e1b18]/65 backdrop-blur-sm flex items-center justify-center p-4 select-none font-body">
-        <div class="w-full max-w-xl bg-[#fff8f4] border border-[#e2bfb9] rounded-2xl shadow-[0_20px_50px_rgba(30,27,24,0.3)] overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-200">
-          <!-- Header with Authentic Card Reveal -->
-          <div class="p-6 border-b border-[#e2bfb9] text-center bg-[#faf2ed]">
+      <div class="fixed inset-0 z-50 bg-[#1e1b18]/50 backdrop-blur-sm flex items-center justify-center p-4 select-none font-body animate-modal-in">
+        <div class="w-full max-w-xl bg-[#fffdf8] border border-[#e2bfb9]/60 rounded-2xl shadow-[0_32px_64px_-12px_rgba(30,27,24,0.35)] overflow-hidden flex flex-col">
+          <!-- Header with Card Reveal -->
+          <div class="p-6 border-b border-[#e2bfb9]/60 text-center bg-[#faf2ed]">
             <div class="flex justify-center mb-3">
               <app-card-view [card]="p.card" size="medium" />
             </div>
             <h2 class="text-xl font-display font-black text-[#1e1b18] tracking-tight uppercase">
               {{ title() }}
             </h2>
-            <p class="text-xs text-[#5a413d] max-w-md mx-auto mt-1 leading-relaxed">
+            <p class="typo-body-sm text-[#5a413d] max-w-md mx-auto mt-1.5 leading-relaxed">
               {{ subtitle() }}
             </p>
           </div>
 
           <!-- Target Player Selection Grid -->
-          <div class="p-6 space-y-3 max-h-72 overflow-y-auto bg-[#fff8f4]">
-            <div class="text-[10px] font-stamp font-bold uppercase tracking-wider text-[#8e706b] px-1 border-b border-[#e2bfb9] pb-1">
+          <div class="p-6 space-y-3 max-h-72 overflow-y-auto bg-[#fffdf8]">
+            <div class="typo-label-stamp font-bold uppercase tracking-wider text-[#8e706b] px-1 border-b border-[#e2bfb9]/40 pb-1.5">
               Select Target Player:
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -35,33 +35,33 @@ import { MatIconModule } from '@angular/material/icon';
                 <button
                   type="button"
                   (click)="selectTarget.emit(player.id)"
-                  class="flex items-center justify-between p-3.5 rounded-xl border text-left transition-all hover:-translate-y-0.5 active:translate-y-0.5 group cursor-pointer shadow-xs"
-                  [class]="player.id === p.sourcePlayerId 
-                    ? 'bg-[#ffdcc4]/40 border-[#a96428]/60 hover:border-[#ae291b]' 
-                    : 'bg-[#fffdf8] border-[#e2bfb9] hover:border-[#8e706b] hover:bg-[#faf2ed]'"
+                  class="flex items-center justify-between p-4 rounded-xl border transition-all hover:-translate-y-0.5 active:translate-y-0.5 group cursor-pointer"
+                  [class]="player.id === p.sourcePlayerId
+                    ? 'bg-[#ffdcc4]/30 border-[#a96428]/50 hover:border-[#E04D3A] shadow-md'
+                    : 'bg-[#fffdf8] border-[#e2bfb9]/60 hover:border-[#8e706b] hover:bg-[#faf2ed] shadow-[0_1px_2px_rgba(30,27,24,0.06)]'"
                 >
                   <div class="flex items-center gap-3 min-w-0">
                     <div
-                      class="w-9 h-9 rounded-full flex items-center justify-center font-display font-bold text-white shadow-xs shrink-0 border border-white"
+                      class="w-10 h-10 rounded-full flex items-center justify-center font-display font-bold text-sm text-white shadow-sm shrink-0 border-2 border-white"
                       [style.backgroundColor]="player.color"
                     >
-                      <mat-icon class="text-lg">person</mat-icon>
+                      {{ player.name.charAt(0).toUpperCase() }}
                     </div>
                     <div class="min-w-0">
                       <div class="font-display font-bold text-sm text-[#1e1b18] truncate flex items-center gap-1.5">
                         <span>{{ player.name }}</span>
                         @if (player.id === p.sourcePlayerId) {
-                          <span class="text-[9px] px-1.5 py-0.2 rounded bg-[#ae291b] text-white font-stamp font-bold uppercase">
+                          <span class="typo-label-stamp px-1.5 py-0.5 rounded bg-[#E04D3A] text-white font-bold uppercase">
                             You
                           </span>
                         }
                       </div>
-                      <div class="text-[11px] text-[#5a413d] font-stamp">
+                      <div class="typo-label-stamp text-[#5a413d]">
                         Hand: <strong class="text-[#1e1b18] font-bold">{{ player.roundScore }} pts</strong> ({{ player.roundCards.length }} cards)
                       </div>
                     </div>
                   </div>
-                  <mat-icon class="text-[#8e706b] group-hover:text-[#ae291b] transition-colors">
+                  <mat-icon class="text-[#8e706b] group-hover:text-[#E04D3A] transition-colors text-lg">
                     arrow_forward
                   </mat-icon>
                 </button>

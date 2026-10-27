@@ -4,7 +4,7 @@
 >
   <!-- Red Flash Overlay for Bust VFX -->
   @if (isRedFlashing()) {
-    <div class="absolute inset-0 bg-[#ae291b]/30 pointer-events-none z-50 animate-red-flash"></div>
+    <div class="absolute inset-0 bg-[#E04D3A]/30 pointer-events-none z-50 animate-red-flash"></div>
   }
 
   <!-- Confetti Canvas -->
@@ -13,7 +13,7 @@
   <!-- Floating Bank Score Text Animation -->
   @if (floatingScore(); as fs) {
     <div
-      class="absolute z-40 pointer-events-none font-display font-black text-4xl text-[#ae291b] drop-shadow-[0_4px_12px_rgba(174,41,27,0.4)] animate-float-score"
+      class="absolute z-40 pointer-events-none font-display font-black text-4xl text-[#E04D3A] drop-shadow-[0_4px_12px_rgba(224,77,58,0.4)] animate-float-score"
       [style.left.px]="fs.x - 40"
       [style.top.px]="fs.y"
     >
@@ -21,179 +21,181 @@
     </div>
   }
 
-  <!-- TOP ATELIER STATUS & UTILITY BAR -->
-  <header class="h-14 px-6 border-b border-[#e2bfb9]/80 bg-[#fff8f4]/90 backdrop-blur-md flex items-center justify-between shrink-0 z-20 shadow-[0_1px_8px_rgba(30,27,24,0.04)]">
-    <!-- Brand & Match Status -->
+  <!-- ═══════════ ATELIER HEADER BAR ═══════════ -->
+  <header class="h-16 px-5 md:px-8 bg-[#fff8f4]/92 backdrop-blur-xl flex items-center justify-between shrink-0 z-20 shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-b border-[#e2bfb9]/60">
+    <!-- Brand & Logo -->
     <div class="flex items-center gap-4">
-      <div class="flex items-center gap-2">
-        <div class="w-8 h-8 rounded-lg bg-[#ae291b] text-white flex items-center justify-center font-display font-black shadow-sm">
-          <mat-icon class="text-lg">style</mat-icon>
+      <div class="flex items-center gap-2.5 select-none">
+        <!-- Mini Deck Card Logo -->
+        <div class="w-9 h-11 bg-[#ae291b] text-white rounded flex flex-col items-center justify-center shadow-[0_2px_0_rgba(30,27,24,0.2),0_4px_10px_rgba(30,27,24,0.14)]">
+          <span class="typo-label-stamp tracking-widest uppercase">Deck</span>
+          <span class="font-display font-black text-lg leading-none">7</span>
         </div>
-        <div class="flex flex-col leading-none">
-          <span class="font-display font-black text-lg tracking-tight text-[#ae291b]">
-            FLIP 7
-          </span>
-          <span class="font-stamp text-[8px] uppercase tracking-widest text-[#8e706b] font-bold">
-            Atelier Edition
-          </span>
+        <div class="flex flex-col">
+          <div class="flex items-center gap-1.5">
+            <span class="font-display font-bold text-xl tracking-tight text-[#1e1b18]">FLIP 7</span>
+            <span class="typo-label-stamp bg-[#d5e3ff] text-[#001b3c] px-1.5 py-0.5 rounded-full uppercase">Edition 01</span>
+          </div>
+          <span class="typo-label-md text-[#5a413d] tracking-wider uppercase hidden sm:inline-block">Push-Your-Luck Card Game</span>
         </div>
       </div>
 
-      <div class="h-5 w-px bg-[#e2bfb9]"></div>
+      <div class="h-6 w-px bg-[#e2bfb9]/80 hidden md:block"></div>
 
-      <div class="flex items-center gap-2 text-xs">
-        <div class="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#faf2ed] border border-[#e2bfb9] shadow-xs">
-          <span class="text-[#8e706b] font-stamp text-[10px] uppercase font-bold">ROUND</span>
-          <strong class="text-[#ae291b] font-display font-black text-sm leading-none">{{ gameState().round }}</strong>
-        </div>
-        <div class="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#faf2ed] border border-[#e2bfb9] shadow-xs">
-          <span class="text-[#8e706b] font-stamp text-[10px] uppercase font-bold">TARGET</span>
-          <strong class="text-[#1e1b18] font-display font-black text-sm leading-none">{{ gameState().targetScore }} <span class="text-[10px] text-[#8e706b]">PTS</span></strong>
+      <!-- Round & Target Chits -->
+      <div class="hidden md:flex items-center gap-2">
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#eee7e1] shadow-[0_1px_2px_rgba(30,27,24,0.08),inset_0_1px_1px_rgba(255,255,255,0.7)]">
+          <div class="score-token text-[#E04D3A]">R{{ gameState().round }}</div>
+          <div class="flex flex-col">
+            <span class="typo-label-stamp text-[#5a413d] uppercase tracking-widest">Table Target</span>
+            <span class="font-display font-bold text-sm leading-tight text-[#1e1b18]">{{ gameState().targetScore }} <span class="typo-label-md text-[#8b4c11] font-bold">PTS</span></span>
+          </div>
         </div>
         @if (gameState().stage === 'initial-deal') {
-          <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#f4a261]/20 text-[#8b4c11] border border-[#f4a261]/40">
-            <mat-icon class="text-xs">autorenew</mat-icon>
-            <span class="font-stamp font-bold uppercase tracking-wider text-[10px]">Initial Deal</span>
+          <div class="washi-tape px-3 py-1 typo-label-stamp text-white font-bold uppercase tracking-wider transform rotate-[-1deg]" style="background-color: rgba(244,162,97,0.9);">
+            <span class="flex items-center gap-1">
+              <mat-icon class="text-xs">autorenew</mat-icon>
+              Initial Deal
+            </span>
           </div>
         }
       </div>
     </div>
 
-    <!-- Active Player Spotlight Badge in Header -->
+    <!-- Active Player Spotlight Badge -->
     @if (activePlayer(); as ap) {
-      <div class="hidden md:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#faf2ed] border border-[#ae291b]/40 shadow-xs">
-        <div class="w-2.5 h-2.5 rounded-full animate-ping" [style.backgroundColor]="ap.color"></div>
-        <span class="font-stamp text-xs text-[#5a413d]">
-          {{ gameState().stage === 'initial-deal' ? 'Dealing to:' : 'Current Turn:' }}
-        </span>
-        <strong class="font-display font-bold text-xs text-[#1e1b18]">{{ ap.name }}</strong>
-        @if (gameState().flipThreeQueue; as f3) {
-          <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#7209b7]/15 text-[#7209b7] border border-[#7209b7]/30 font-stamp font-bold uppercase">
-            Flip 3 ({{ f3.cardsLeft }} left)
-          </span>
-        }
+      <div class="hidden lg:flex items-center gap-3 px-4 py-2 rounded-lg bg-[#ffffff]/90 backdrop-blur-md shadow-[0_4px_14px_rgba(30,27,24,0.06),0_1px_2px_rgba(30,27,24,0.04)]">
+        <div class="flex items-center gap-2">
+          <div class="relative flex items-center justify-center">
+            <span class="w-3 h-3 rounded-full bg-[#E04D3A] animate-ping opacity-75"></span>
+            <span class="w-3 h-3 rounded-full bg-[#E04D3A] absolute"></span>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-display font-black text-sm text-[#1e1b18] tracking-tight">{{ ap.name }}'s Turn</span>
+              <span class="typo-label-stamp bg-[#ffdad4] text-[#8f1007] px-1.5 py-0.5 rounded uppercase">
+                {{ gameState().stage === 'initial-deal' ? 'Dealing' : 'Active Flip' }}
+              </span>
+            </div>
+            @if (gameState().flipThreeQueue; as f3) {
+              <span class="typo-label-stamp text-[#7209b7] font-bold flex items-center gap-0.5">
+                <mat-icon class="text-xs">bolt</mat-icon> Flip 3 ({{ f3.cardsLeft }} left)
+              </span>
+            }
+          </div>
+        </div>
       </div>
     }
 
-    <!-- Quick Action Tool Buttons -->
+    <!-- Toolbar Buttons -->
     <div class="flex items-center gap-1.5">
-      <!-- Card Counter / Odds Matrix Toggle -->
-      <button
-        type="button"
-        (click)="toggleDrawer('matrix')"
-        class="px-3 py-1.5 rounded-lg border text-xs font-stamp font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs"
-        [class]="activeDrawer() === 'matrix' 
-          ? 'bg-[#ae291b] text-white border-[#ae291b]' 
-          : 'bg-[#faf2ed] hover:bg-[#eee7e1] border-[#e2bfb9] text-[#1e1b18]'"
+      <!-- Odds Matrix -->
+      <button type="button" (click)="toggleDrawer('matrix')"
+        class="flex items-center gap-1.5 px-3 py-2 rounded-lg transition-all shadow-[0_1px_2px_rgba(30,27,24,0.08)] cursor-pointer"
+        [class]="activeDrawer() === 'matrix'
+          ? 'bg-[#ae291b] text-white'
+          : 'bg-[#f4ece7] hover:bg-[#eee7e1] text-[#1e1b18]'"
         title="Card Counter & Probability Matrix"
       >
         <mat-icon class="text-base">analytics</mat-icon>
-        <span class="hidden sm:inline">Odds & Matrix</span>
+        <span class="hidden sm:inline typo-label-md">Odds</span>
       </button>
 
-      <!-- Live Action Feed Toggle -->
-      <button
-        type="button"
-        (click)="toggleDrawer('feed')"
-        class="px-3 py-1.5 rounded-lg border text-xs font-stamp font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs"
-        [class]="activeDrawer() === 'feed' 
-          ? 'bg-[#1d3557] text-white border-[#1d3557]' 
-          : 'bg-[#faf2ed] hover:bg-[#eee7e1] border-[#e2bfb9] text-[#1e1b18]'"
-        title="Live Play-by-Play Action Feed"
+      <!-- Live Feed -->
+      <button type="button" (click)="toggleDrawer('feed')"
+        class="flex items-center gap-1.5 px-3 py-2 rounded-lg transition-all shadow-[0_1px_2px_rgba(30,27,24,0.08)] cursor-pointer"
+        [class]="activeDrawer() === 'feed'
+          ? 'bg-[#1d3557] text-white'
+          : 'bg-[#f4ece7] hover:bg-[#eee7e1] text-[#1e1b18]'"
+        title="Live Play-by-Play"
       >
         <mat-icon class="text-base">history</mat-icon>
-        <span class="hidden sm:inline">Feed</span>
+        <span class="hidden sm:inline typo-label-md">Feed</span>
       </button>
 
-      <!-- Match History Toggle -->
-      <button
-        type="button"
-        (click)="toggleDrawer('history')"
-        class="px-3 py-1.5 rounded-lg border text-xs font-stamp font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs"
-        [class]="activeDrawer() === 'history' 
-          ? 'bg-[#2a9d8f] text-white border-[#2a9d8f]' 
-          : 'bg-[#faf2ed] hover:bg-[#eee7e1] border-[#e2bfb9] text-[#1e1b18]'"
+      <!-- History -->
+      <button type="button" (click)="toggleDrawer('history')"
+        class="flex items-center gap-1.5 px-3 py-2 rounded-lg transition-all shadow-[0_1px_2px_rgba(30,27,24,0.08)] cursor-pointer"
+        [class]="activeDrawer() === 'history'
+          ? 'bg-[#2a9d8f] text-white'
+          : 'bg-[#f4ece7] hover:bg-[#eee7e1] text-[#1e1b18]'"
         title="Match Round History"
       >
         <mat-icon class="text-base">leaderboard</mat-icon>
-        <span class="hidden sm:inline">History</span>
+        <span class="hidden sm:inline typo-label-md">History</span>
       </button>
 
-      <!-- Rules Guide Modal Button -->
-      <button
-        type="button"
-        (click)="showRulesModal.set(true)"
-        class="p-2 rounded-lg bg-[#faf2ed] hover:bg-[#eee7e1] border border-[#e2bfb9] text-[#5a413d] hover:text-[#1e1b18] transition cursor-pointer shadow-xs"
-        title="Flip 7 Rules"
-        aria-label="Rules"
+      <!-- Rules Guide -->
+      <button type="button" (click)="showRulesModal.set(true)"
+        class="flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-[#f4ece7] hover:bg-[#eee7e1] text-[#5a413d] hover:text-[#1e1b18] transition cursor-pointer shadow-[0_1px_2px_rgba(30,27,24,0.08)]"
+        title="Flip 7 Rules" aria-label="Rules"
       >
-        <mat-icon class="text-base">help_outline</mat-icon>
+        <mat-icon class="text-base text-[#8b4c11]">menu_book</mat-icon>
+        <span class="hidden sm:inline typo-label-md">Rules</span>
       </button>
 
-      <!-- Procedural Sound Toggle -->
-      <button
-        type="button"
-        (click)="toggleSound()"
-        class="p-2 rounded-lg bg-[#faf2ed] hover:bg-[#eee7e1] border border-[#e2bfb9] text-[#5a413d] hover:text-[#1e1b18] transition cursor-pointer shadow-xs"
+      <!-- Sound -->
+      <button type="button" (click)="toggleSound()"
+        class="w-9 h-9 rounded-full bg-[#f4ece7] hover:bg-[#eee7e1] flex items-center justify-center text-[#5a413d] hover:text-[#1e1b18] transition cursor-pointer"
         [title]="isMuted() ? 'Unmute Sound FX' : 'Mute Sound FX'"
         [attr.aria-label]="isMuted() ? 'Unmute Sound FX' : 'Mute Sound FX'"
       >
         <mat-icon class="text-base">{{ isMuted() ? 'volume_off' : 'volume_up' }}</mat-icon>
       </button>
 
-      <!-- Reset / New Match -->
-      <button
-        type="button"
-        (click)="onRestartMatch()"
-        class="p-2 rounded-lg bg-[#faf2ed] hover:bg-[#ffdad6] border border-[#e2bfb9] text-[#8e706b] hover:text-[#ba1a1a] transition cursor-pointer shadow-xs"
-        title="Configure New Match"
-        aria-label="Reset Match"
+      <!-- Reset -->
+      <button type="button" (click)="onRestartMatch()"
+        class="w-9 h-9 rounded-full bg-[#ae291b] flex items-center justify-center text-white shadow-sm hover:brightness-110 transition cursor-pointer"
+        title="Configure New Match" aria-label="Reset Match"
       >
-        <mat-icon class="text-base">settings</mat-icon>
+        <mat-icon class="text-base">person</mat-icon>
       </button>
     </div>
   </header>
 
-  <!-- MAIN TABLE CONTENT (Desktop Layout with Artisanal Tabletop Feel) -->
-  <main class="flex-1 flex flex-col justify-between p-4 md:p-6 overflow-hidden relative">
-    <!-- DEALER & ACTIVE CARD ZONE (Top Center Stage) -->
-    <div class="flex items-center justify-between gap-6 max-w-5xl mx-auto w-full my-auto shrink-0 py-2">
-      <!-- Left: 3D Stacked Deck with Authentic Card Back -->
-      <div class="flex flex-col items-center">
-        <div class="relative w-[100px] h-[155px] perspective-1000 group">
-          <!-- Stacked Deck Bevel Shadows -->
-          <div class="absolute inset-0 bg-[#e0d9d3] rounded-xl border border-[#8e706b]/40 shadow-sm translate-y-2 translate-x-2"></div>
-          <div class="absolute inset-0 bg-[#eee7e1] rounded-xl border border-[#8e706b]/50 shadow-sm translate-y-1 translate-x-1"></div>
+  <!-- ═══════════ MAIN TABLETOP SURFACE ═══════════ -->
+  <main class="flex-1 flex flex-col justify-between p-4 md:p-6 overflow-hidden relative vignette-warm riso-texture">
 
-          <!-- Top Deck Card Back Image -->
+    <!-- ── DEALER FELT & CARD ARENA ── -->
+    <div class="flex items-center justify-between gap-6 max-w-5xl mx-auto w-full my-auto shrink-0 py-2 relative z-10">
+
+      <!-- LEFT: 3D Card Shoe / Deck Stack -->
+      <div class="flex flex-col items-center justify-center gap-3">
+        <div class="relative group cursor-pointer">
+          <!-- Stack Layers for Physical Deck Illusion (Level 2 Elevation) -->
+          <div class="absolute -bottom-3 left-1 w-[100px] h-[155px] bg-[#e9e1dc] rounded-xl shadow-[0_14px_22px_rgba(30,27,24,0.18)] translate-x-1.5 translate-y-1.5"></div>
+          <div class="absolute -bottom-1.5 left-0.5 w-[100px] h-[155px] bg-[#eee7e1] rounded-xl shadow-[0_10px_16px_rgba(30,27,24,0.14)] translate-x-1 translate-y-1"></div>
+
+          <!-- Top Deck Card -->
           <button
             type="button"
-            class="absolute inset-0 rounded-xl overflow-hidden shadow-[0_6px_16px_rgba(30,27,24,0.18)] cursor-pointer transition hover:scale-105 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed border border-[#1e1b18]/20"
+            class="relative w-[100px] h-[155px] rounded-xl overflow-hidden shadow-[0_4px_12px_rgba(30,27,24,0.18),0_1px_2px_rgba(30,27,24,0.1)] group-hover:-translate-y-2 group-hover:shadow-[0_16px_28px_rgba(30,27,24,0.22)] transition-all duration-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed border border-[#1e1b18]/20"
             [disabled]="!canFlip()"
             (click)="onHit()"
             aria-label="Draw card from deck"
           >
-            <img
-              src="/cards/card_back.png"
-              alt="Flip 7 Deck Pile"
-              referrerpolicy="no-referrer"
-              class="w-full h-full object-cover"
-            />
-            <!-- Overlay count pill -->
-            <div class="absolute bottom-2 left-2 right-2 bg-[#1e1b18]/85 text-white py-0.5 px-1.5 rounded flex items-center justify-between font-stamp text-[9px] font-bold shadow-md">
-              <span class="text-[#f4a261]">DECK</span>
+            <img src="/cards/card_back.png" alt="Flip 7 Deck Pile" referrerpolicy="no-referrer" class="w-full h-full object-cover" />
+            <div class="absolute bottom-2 left-2 right-2 bg-[#1e1b18]/85 text-white py-0.5 px-1.5 rounded flex items-center justify-between typo-label-stamp shadow-md">
+              <span class="text-[#F4A261]">DECK</span>
               <span class="text-white font-extrabold text-xs leading-none">{{ gameState().deck.length }}</span>
             </div>
           </button>
         </div>
-        <span class="font-stamp text-[10px] text-[#8e706b] font-bold mt-2 uppercase tracking-wider">
-          Draw Pile ({{ gameState().deck.length }})
-        </span>
+
+        <!-- Stamped Tag -->
+        <div class="flex items-center gap-1.5 bg-[#eee7e1] px-3 py-1 rounded-full shadow-sm">
+          <mat-icon class="text-sm text-[#8b4c11]">inventory_2</mat-icon>
+          <span class="typo-label-stamp text-[#1e1b18] uppercase tracking-wider font-bold">{{ gameState().deck.length }} Cards Remaining</span>
+        </div>
       </div>
 
-      <!-- Center: Active Card Reveal Area -->
+      <!-- CENTER: Active Card Reveal Area -->
       <div class="flex flex-col items-center justify-center">
         @if (gameState().activeCard; as card) {
+          <div class="typo-label-stamp text-[#5a413d] uppercase tracking-widest mb-3 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-[#485f84]"></span>
+            <span>Dealt Card River • Top Reveal</span>
+          </div>
           <div class="relative perspective-1000 transition-all duration-300">
             <app-card-view [card]="card" size="large" />
           </div>
@@ -204,79 +206,120 @@
               <mat-icon class="text-2xl">style</mat-icon>
             </div>
             <span class="font-display font-bold text-xs text-[#1e1b18] uppercase tracking-wider">Dealer Spot</span>
-            <span class="font-body text-[11px] text-[#8e706b] mt-1 max-w-[130px] leading-tight">
+            <span class="typo-body-sm text-[#8e706b] mt-1 max-w-[130px] leading-tight">
               Press Space or Flip to reveal card
             </span>
           </div>
         }
 
-        <!-- Active Card Action Subtitle / Status Banner -->
-        <div class="mt-2 text-xs font-stamp font-bold text-center">
+        <!-- Status Banner -->
+        <div class="mt-3 typo-body-sm font-bold text-center">
           @if (isFlippingCard()) {
-            <span class="text-[#ae291b] animate-pulse flex items-center gap-1 justify-center">
+            <span class="text-[#E04D3A] animate-pulse flex items-center gap-1 justify-center">
               <mat-icon class="text-sm">autorenew</mat-icon> Flipping card...
             </span>
           } @else if (gameState().stage === 'initial-deal') {
-            <span class="text-[#8b4c11]">
-              STAGE 1: Dealing initial card to <strong>{{ activePlayer()?.name }}</strong>
-            </span>
+            <div class="flex items-center gap-2 bg-[#eee7e1] px-3 py-1 rounded-full">
+              <span class="text-[#8b4c11]">
+                STAGE 1: Dealing initial card to <strong>{{ activePlayer()?.name }}</strong>
+              </span>
+            </div>
           } @else if (activePlayer(); as ap) {
-            <span class="text-[#5a413d]">
-              {{ ap.name }}'s Turn &bull; Potential: <strong class="text-[#ae291b] font-display font-extrabold text-sm">{{ ap.roundScore }} pts</strong>
-            </span>
+            <div class="flex items-center gap-2 bg-[#e9e1dc] px-4 py-1.5 rounded-full shadow-sm">
+              <span class="typo-label-stamp text-[#5a413d] uppercase">Current Table Sum:</span>
+              <span class="font-display font-bold text-lg text-[#1e1b18] leading-none">{{ ap.roundScore }} <span class="typo-label-md text-[#E04D3A]">PTS</span></span>
+            </div>
           }
         </div>
       </div>
 
-      <!-- Right: Main Gameplay Controls (Tactile 3D Buttons) -->
-      <div class="flex flex-col gap-3 w-52">
-        <!-- HIT / FLIP / DEAL CARD BUTTON -->
-        <button
-          type="button"
-          (click)="onHit()"
-          [disabled]="!canFlip()"
-          class="relative w-full py-4 px-5 rounded-xl bg-[#ae291b] hover:bg-[#d14230] text-white font-display font-black text-sm tracking-wider uppercase flex items-center justify-between shadow-[0_5px_0_rgba(143,16,7,1),0_10px_18px_rgba(174,41,27,0.25)] hover:brightness-105 active:translate-y-1 active:shadow-[0_2px_0_rgba(143,16,7,1),0_4px_8px_rgba(174,41,27,0.25)] transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none"
-        >
-          <div class="flex items-center gap-2">
-            <mat-icon class="text-xl">style</mat-icon>
-            <span class="text-base font-extrabold">{{ gameState().stage === 'initial-deal' ? 'DEAL' : 'HIT / FLIP' }}</span>
+      <!-- RIGHT: Decision Console & Action Buttons -->
+      <div class="flex flex-col gap-3 w-56">
+        <!-- Decision Stage Info -->
+        <div class="bg-[#f4ece7] px-4 py-3 rounded-lg flex flex-col gap-1 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="typo-label-stamp text-[#5a413d] uppercase tracking-widest">Decision Stage</span>
+            @if (gameState().stage !== 'initial-deal') {
+              <span class="typo-label-stamp text-[#E04D3A] bg-[#ffdad4] px-2 py-0.5 rounded font-bold uppercase">Push Your Luck</span>
+            }
           </div>
-          <kbd class="px-2 py-0.5 rounded bg-black/25 text-[10px] font-stamp font-bold text-white border border-white/20">
-            Space
-          </kbd>
-        </button>
-
-        <!-- STAY / BANK POINTS BUTTON -->
-        <button
-          type="button"
-          (click)="onStay()"
-          [disabled]="!canStay()"
-          [title]="!canStay() ? 'Must have at least 1 card in front of you to Stay' : 'Bank current round points'"
-          class="relative w-full py-3.5 px-5 rounded-xl bg-[#2a9d8f] hover:bg-[#238579] text-white font-display font-black text-sm tracking-wider uppercase flex items-center justify-between shadow-[0_5px_0_rgba(23,93,84,1),0_10px_16px_rgba(42,157,143,0.25)] hover:brightness-105 active:translate-y-1 active:shadow-[0_2px_0_rgba(23,93,84,1),0_4px_6px_rgba(42,157,143,0.25)] transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none"
-        >
-          <div class="flex items-center gap-2">
-            <mat-icon class="text-xl">payments</mat-icon>
-            <span class="text-base font-extrabold">STAY / BANK</span>
-          </div>
-          <kbd class="px-2 py-0.5 rounded bg-black/25 text-[10px] font-stamp font-bold text-white border border-white/20">
-            Enter
-          </kbd>
-        </button>
-
-        <div class="font-stamp text-[10px] text-center text-[#8e706b]">
-          @if (gameState().stage === 'initial-deal') {
-            <span>Dealing 1 card clockwise</span>
-          } @else if (!canStay() && activePlayer()?.roundCards?.length === 0) {
-            <span class="text-[#ae291b] font-bold">Must flip card (0 cards)</span>
-          } @else {
-            <span>Living room pass-and-play</span>
-          }
+          <p class="typo-body-sm text-[#5a413d]">
+            @if (gameState().stage === 'initial-deal') {
+              Dealing 1 card clockwise to each player.
+            } @else if (!canStay() && activePlayer()?.roundCards?.length === 0) {
+              Must flip first card (0 cards in hand).
+            } @else {
+              Draw next card or bank your current points safely.
+            }
+          </p>
         </div>
+
+        <!-- HIT / FLIP Button (Tactile Desk Push) -->
+        <button type="button" (click)="onHit()" [disabled]="!canFlip()"
+          class="btn-desk-primary relative w-full py-4 px-5 flex items-center justify-between"
+        >
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
+              <mat-icon class="text-xl text-white">playing_cards</mat-icon>
+            </div>
+            <div class="flex flex-col text-left">
+              <span class="font-display font-black text-base leading-none tracking-wide">
+                {{ gameState().stage === 'initial-deal' ? 'DEAL' : 'HIT (FLIP)' }}
+              </span>
+              <span class="typo-label-stamp opacity-80 uppercase tracking-widest">
+                {{ gameState().stage === 'initial-deal' ? 'Deal next card' : 'Draw next card' }}
+              </span>
+            </div>
+          </div>
+          <mat-icon class="text-xl group-hover:translate-x-1 transition-transform">arrow_forward</mat-icon>
+        </button>
+
+        <!-- STAY / BANK Button -->
+        <button type="button" (click)="onStay()" [disabled]="!canStay()"
+          [title]="!canStay() ? 'Must have at least 1 card to Stay' : 'Bank current round points'"
+          class="btn-desk-sage relative w-full py-3.5 px-5 flex items-center justify-between"
+        >
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
+              <mat-icon class="text-xl text-white">lock</mat-icon>
+            </div>
+            <div class="flex flex-col text-left">
+              <span class="font-display font-black text-base leading-none tracking-wide">STAY & BANK</span>
+              <span class="typo-label-stamp opacity-90 uppercase tracking-widest">
+                Secure +{{ activePlayer()?.roundScore || 0 }} PTS
+              </span>
+            </div>
+          </div>
+          @if (activePlayer()?.roundScore) {
+            <div class="bg-white/20 px-2.5 py-1 rounded text-right">
+              <span class="font-display font-black text-lg">+{{ activePlayer()?.roundScore }}</span>
+            </div>
+          }
+        </button>
+
+        <!-- Flip 7 Progress Indicator -->
+        @if (activePlayer(); as ap) {
+          <div class="bg-[#eee7e1] px-4 py-2.5 rounded flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <mat-icon class="text-base text-[#8b4c11]">star</mat-icon>
+              <span class="typo-label-md text-[#1e1b18]">FLIP 7 RUN:</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              @for (idx of [0, 1, 2, 3, 4, 5, 6]; track idx) {
+                <span
+                  class="w-2.5 h-4 rounded-sm"
+                  [class]="idx < uniqueCardCount(ap) ? 'bg-[#E04D3A] shadow-sm' : 'bg-[#e0d9d3]'"
+                ></span>
+              }
+              <span class="typo-label-stamp text-[#E04D3A] font-bold ml-1">{{ uniqueCardCount(ap) }} / 7</span>
+            </div>
+          </div>
+        }
       </div>
     </div>
 
-    <!-- CENTER / BOTTOM: DYNAMIC PLAYER TILES TABLE GRID -->
-    <div class="w-full max-w-7xl mx-auto h-[48vh] min-h-[260px] max-h-[380px] grid gap-3" [class]="playerGridClass()">
+    <!-- ── PLAYER MATS GRID ── -->
+    <div class="w-full max-w-7xl mx-auto h-[48vh] min-h-[260px] max-h-[380px] grid gap-4 relative z-10" [class]="playerGridClass()">
       @for (player of gameState().players; track player.id; let idx = $index) {
         <app-player-tile
           [player]="player"
@@ -289,70 +332,31 @@
     </div>
   </main>
 
-  <!-- DRAWERS & OVERLAYS -->
-  <!-- 1. Card Counter / Odds Matrix Drawer -->
+  <!-- ═══════════ DRAWERS & OVERLAYS ═══════════ -->
   @if (activeDrawer() === 'matrix') {
-    <app-odds-matrix-drawer
-      [deckRemaining]="gameState().deck"
-      [activePlayer]="activePlayer()"
-      (dismiss)="closeDrawers()"
-    />
+    <app-odds-matrix-drawer [deckRemaining]="gameState().deck" [activePlayer]="activePlayer()" (dismiss)="closeDrawers()" />
   }
-
-  <!-- 2. Live Action Feed Drawer -->
   @if (activeDrawer() === 'feed') {
-    <app-action-feed-drawer
-      [events]="gameState().eventFeed"
-      (dismiss)="closeDrawers()"
-    />
+    <app-action-feed-drawer [events]="gameState().eventFeed" (dismiss)="closeDrawers()" />
   }
-
-  <!-- 3. Match History Drawer -->
   @if (activeDrawer() === 'history') {
-    <app-history-drawer
-      [history]="gameState().roundHistory"
-      (dismiss)="closeDrawers()"
-    />
+    <app-history-drawer [history]="gameState().roundHistory" (dismiss)="closeDrawers()" />
   }
-
-  <!-- 4. Rules Guide Modal -->
   @if (showRulesModal()) {
     <app-rules-guide-modal (dismiss)="showRulesModal.set(false)" />
   }
 
-  <!-- MODALS -->
-  <!-- Pre-Game Setup Modal -->
+  <!-- ═══════════ MODALS ═══════════ -->
   @if (gameState().phase === 'setup') {
     <app-setup-modal (startMatch)="onStartMatch($event)" />
   }
-
-  <!-- Action Target Prompt Modal (Freeze, Flip Three) -->
   @if (gameState().phase === 'action-target') {
-    <app-action-target-modal
-      [prompt]="gameState().pendingAction"
-      [allPlayers]="gameState().players"
-      (selectTarget)="onSelectActionTarget($event)"
-    />
+    <app-action-target-modal [prompt]="gameState().pendingAction" [allPlayers]="gameState().players" (selectTarget)="onSelectActionTarget($event)" />
   }
-
-  <!-- Round Summary Modal -->
   @if (gameState().phase === 'round-summary') {
-    <app-round-summary-modal
-      [roundNumber]="gameState().round"
-      [targetScore]="gameState().targetScore"
-      [players]="gameState().players"
-      (nextRound)="onNextRound()"
-    />
+    <app-round-summary-modal [roundNumber]="gameState().round" [targetScore]="gameState().targetScore" [players]="gameState().players" (nextRound)="onNextRound()" />
   }
-
-  <!-- Game Over Champion Modal -->
   @if (gameState().phase === 'game-over') {
-    <app-game-over-modal
-      [winner]="gameState().winner"
-      [allPlayers]="gameState().players"
-      [targetScore]="gameState().targetScore"
-      [totalRounds]="gameState().round"
-      (restart)="onRestartMatch()"
-    />
+    <app-game-over-modal [winner]="gameState().winner" [allPlayers]="gameState().players" [targetScore]="gameState().targetScore" [totalRounds]="gameState().round" (restart)="onRestartMatch()" />
   }
 </div>

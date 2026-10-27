@@ -7,29 +7,35 @@ import { MatIconModule } from '@angular/material/icon';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatIconModule],
   template: `
-    <div class="fixed inset-0 z-50 bg-[#1e1b18]/60 backdrop-blur-sm flex items-center justify-center p-4 select-none font-body">
-      <div class="w-full max-w-lg bg-[#fff8f4] border border-[#e2bfb9] rounded-2xl shadow-[0_20px_50px_rgba(30,27,24,0.3)] overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-200">
+    <div class="fixed inset-0 z-50 bg-[#1e1b18]/50 backdrop-blur-sm flex items-center justify-center p-4 select-none font-body animate-modal-in">
+      <div class="w-full max-w-lg bg-[#fffdf8] border border-[#e2bfb9]/60 rounded-2xl shadow-[0_32px_64px_-12px_rgba(30,27,24,0.35)] overflow-hidden flex flex-col">
+
+        <!-- Brass Grommet -->
+        <div class="absolute -top-3 left-1/2 transform -translate-x-1/2 w-6 h-6 rounded-full bg-[#eee7e1] shadow-inner flex items-center justify-center z-10">
+          <div class="w-3 h-3 rounded-full bg-[#8b4c11]"></div>
+        </div>
+
         <!-- Header -->
-        <div class="p-6 border-b border-[#e2bfb9] text-center bg-[#faf2ed]">
-          <div class="w-12 h-12 rounded-xl bg-[#ae291b] text-white flex items-center justify-center mx-auto mb-2 shadow-sm">
+        <div class="p-6 border-b border-[#e2bfb9]/60 text-center bg-[#faf2ed]">
+          <div class="w-12 h-12 rounded-xl bg-[#ae291b] text-white flex items-center justify-center mx-auto mb-3 shadow-md">
             <mat-icon class="text-2xl">emoji_events</mat-icon>
           </div>
           <h2 class="text-2xl font-display font-black text-[#1e1b18] tracking-tight uppercase">
             Round {{ roundNumber() }} Complete
           </h2>
           @if (flipSevenPlayer()) {
-            <p class="text-xs text-[#8b4c11] font-stamp font-bold mt-1 flex items-center justify-center gap-1">
-              <mat-icon class="text-sm text-[#f4a261]">stars</mat-icon>
+            <p class="typo-label-stamp text-[#8b4c11] font-bold mt-2 flex items-center justify-center gap-1">
+              <mat-icon class="text-sm text-[#F4A261]">stars</mat-icon>
               <span>{{ flipSevenPlayer()?.name }} triggered FLIP 7 (+15 Bonus)!</span>
             </p>
           } @else {
-            <p class="text-xs text-[#5a413d] mt-1 font-stamp">Round banked. Points added to player ledger.</p>
+            <p class="typo-body-sm text-[#5a413d] mt-1.5">Round banked. Points added to player ledger.</p>
           }
         </div>
 
         <!-- Standings Table -->
-        <div class="p-6 overflow-y-auto space-y-2 max-h-72 bg-[#fff8f4]">
-          <div class="text-[10px] font-stamp font-bold uppercase tracking-wider text-[#8e706b] px-1 flex items-center justify-between border-b border-[#e2bfb9] pb-1">
+        <div class="p-6 overflow-y-auto space-y-2 max-h-72 bg-[#fffdf8]">
+          <div class="typo-label-stamp font-bold uppercase tracking-wider text-[#8e706b] px-1 flex items-center justify-between border-b border-[#e2bfb9]/40 pb-1.5">
             <span>Player</span>
             <div class="flex items-center gap-6">
               <span>This Round</span>
@@ -40,14 +46,14 @@ import { MatIconModule } from '@angular/material/icon';
           <div class="space-y-1.5">
             @for (player of sortedPlayers(); track player.id; let idx = $index) {
               <div
-                class="flex items-center justify-between p-3 rounded-xl border text-sm transition shadow-xs"
-                [class]="idx === 0 
-                  ? 'bg-[#ffdcc4]/40 border-[#a96428]/50 text-[#1e1b18]' 
-                  : 'bg-[#fffdf8] border-[#e2bfb9] text-[#1e1b18]'"
+                class="flex items-center justify-between p-3.5 rounded-xl border text-sm transition shadow-[0_1px_2px_rgba(30,27,24,0.06)]"
+                [class]="idx === 0
+                  ? 'bg-[#ffdcc4]/30 border-[#a96428]/40 text-[#1e1b18]'
+                  : 'bg-[#fffdf8] border-[#e2bfb9]/60 text-[#1e1b18]'"
               >
                 <div class="flex items-center gap-3">
                   <div
-                    class="w-8 h-8 rounded-full flex items-center justify-center font-display font-black text-white text-xs shadow-xs border border-white"
+                    class="w-9 h-9 rounded-full flex items-center justify-center font-display font-black text-white text-xs shadow-sm border-2 border-white"
                     [style.backgroundColor]="player.color"
                   >
                     {{ idx + 1 }}
@@ -56,12 +62,12 @@ import { MatIconModule } from '@angular/material/icon';
                     <div class="font-display font-bold text-[#1e1b18] flex items-center gap-1.5">
                       <span>{{ player.name }}</span>
                       @if (player.hasFlipSevenBonus) {
-                        <span class="text-[9px] px-1.5 py-0.2 rounded bg-[#ae291b] text-white font-stamp font-bold">
+                        <span class="typo-label-stamp px-1.5 py-0.5 rounded bg-[#E04D3A] text-white font-bold">
                           FLIP 7
                         </span>
                       }
                     </div>
-                    <span class="text-[10px] text-[#8e706b] font-stamp uppercase">{{ player.status }}</span>
+                    <span class="typo-label-stamp text-[#8e706b] uppercase">{{ player.status }}</span>
                   </div>
                 </div>
 
@@ -73,7 +79,7 @@ import { MatIconModule } from '@angular/material/icon';
                   >
                     {{ player.status === 'busted' ? '0 (Bust)' : '+' + player.roundScore }}
                   </span>
-                  <span class="w-16 text-right font-display font-black text-lg text-[#1e1b18]">
+                  <span class="w-16 text-right font-display font-black text-lg text-[#1e1b18] deboss">
                     {{ player.totalScore }}
                   </span>
                 </div>
@@ -82,15 +88,15 @@ import { MatIconModule } from '@angular/material/icon';
           </div>
         </div>
 
-        <!-- Footer / Start Next Round -->
-        <div class="p-5 border-t border-[#e2bfb9] bg-[#faf2ed] flex items-center justify-between">
-          <span class="text-xs text-[#5a413d] font-stamp">Target: <strong class="text-[#1e1b18]">{{ targetScore() }} PTS</strong></span>
+        <!-- Footer -->
+        <div class="p-5 border-t border-[#e2bfb9]/60 bg-[#faf2ed] flex items-center justify-between">
+          <span class="typo-body-sm text-[#5a413d]">Target: <strong class="text-[#1e1b18]">{{ targetScore() }} PTS</strong></span>
           <button
             type="button"
             (click)="nextRound.emit()"
-            class="px-6 py-2.5 rounded-xl bg-[#ae291b] hover:bg-[#d14230] text-white font-display font-black text-sm tracking-wider uppercase shadow-[0_4px_0_rgba(143,16,7,1),0_8px_16px_rgba(174,41,27,0.3)] hover:brightness-105 active:translate-y-1 active:shadow-[0_1px_0_rgba(143,16,7,1),0_2px_4px_rgba(174,41,27,0.3)] flex items-center gap-2 cursor-pointer transition-all"
+            class="btn-desk-primary px-6 py-3 flex items-center gap-2"
           >
-            <span>DEAL NEXT ROUND</span>
+            <span class="font-display font-black tracking-wide">DEAL NEXT ROUND</span>
             <mat-icon class="text-base">play_arrow</mat-icon>
           </button>
         </div>

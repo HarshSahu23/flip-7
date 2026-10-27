@@ -1,11 +1,106 @@
 @import url('https://fonts.googleapis.com/icon?family=Material+Icons');
 @import "tailwindcss";
 
+/* ================================================================
+   ATELIER RISOGRAPH TABLETOP — DESIGN SYSTEM CSS TOKENS
+   ================================================================ */
+
+:root {
+  /* ── Core Palette ── */
+  --clr-vermilion: #E04D3A;
+  --clr-cobalt: #1D3557;
+  --clr-marigold: #F4A261;
+  --clr-charcoal: #1E1B18;
+  --clr-linen: #F7F3E9;
+  --clr-ivory: #FFFDF8;
+  --clr-sage: #2A9D8F;
+  --clr-mulberry: #7209B7;
+
+  /* ── Material Surface Scale ── */
+  --srf: #fff8f4;
+  --srf-dim: #e0d9d3;
+  --srf-bright: #fff8f4;
+  --srf-lowest: #ffffff;
+  --srf-low: #faf2ed;
+  --srf-container: #f4ece7;
+  --srf-high: #eee7e1;
+  --srf-highest: #e9e1dc;
+  --on-srf: #1e1b18;
+  --on-srf-variant: #5a413d;
+  --outline: #8e706b;
+  --outline-variant: #e2bfb9;
+
+  /* ── Primary ── */
+  --primary: #ae291b;
+  --on-primary: #ffffff;
+  --primary-container: #d14230;
+  --on-primary-container: #fffbff;
+  --primary-fixed: #ffdad4;
+  --on-primary-fixed-variant: #8f1007;
+
+  /* ── Secondary ── */
+  --secondary: #485f84;
+  --on-secondary: #ffffff;
+  --secondary-fixed: #d5e3ff;
+  --on-secondary-fixed: #001b3c;
+  --secondary-container: #bbd3fd;
+
+  /* ── Tertiary ── */
+  --tertiary: #8b4c11;
+  --on-tertiary: #ffffff;
+  --tertiary-container: #a96428;
+  --on-tertiary-container: #fffbff;
+  --tertiary-fixed: #ffdcc4;
+  --on-tertiary-fixed: #2f1400;
+
+  /* ── Error ── */
+  --error: #ba1a1a;
+  --on-error: #ffffff;
+  --error-container: #ffdad6;
+  --on-error-container: #93000a;
+
+  /* ── Spacing ── */
+  --sp-xs: 0.25rem;
+  --sp-sm: 0.5rem;
+  --sp-md: 1rem;
+  --sp-lg: 1.5rem;
+  --sp-xl: 2.25rem;
+  --sp-xxl: 3.5rem;
+  --gutter: 1.25rem;
+  --gutter-desktop: 2rem;
+
+  /* ── Rounded ── */
+  --rd-sm: 0.25rem;
+  --rd: 0.5rem;
+  --rd-md: 0.75rem;
+  --rd-lg: 1rem;
+  --rd-xl: 1.5rem;
+  --rd-full: 9999px;
+
+  /* ── Elevation Shadows (45-degree desk lamp) ── */
+  --shadow-lv0: none;
+  --shadow-lv1: 0 1px 2px rgba(30, 27, 24, 0.12), 0 2px 4px rgba(30, 27, 24, 0.08);
+  --shadow-lv2: 0 2px 0 #e3dcd6, 0 4px 10px rgba(30, 27, 24, 0.14), 0 12px 24px -4px rgba(30, 27, 24, 0.08);
+  --shadow-lv3: 0 24px 38px -8px rgba(30, 27, 24, 0.22), 0 12px 18px -4px rgba(30, 27, 24, 0.12);
+  --shadow-lv4: 0 32px 64px -12px rgba(30, 27, 24, 0.35);
+  --shadow-btn-primary: 0 6px 0 rgba(143, 16, 7, 1), 0 12px 20px rgba(174, 41, 27, 0.3);
+  --shadow-btn-primary-active: 0 2px 0 rgba(143, 16, 7, 1), 0 4px 8px rgba(174, 41, 27, 0.3);
+  --shadow-btn-tertiary: 0 5px 0 rgba(111, 56, 0, 1), 0 10px 16px rgba(169, 100, 40, 0.25);
+  --shadow-btn-tertiary-active: 0 2px 0 rgba(111, 56, 0, 1), 0 4px 6px rgba(169, 100, 40, 0.25);
+  --shadow-btn-sage: 0 5px 0 rgba(23, 93, 84, 1), 0 10px 16px rgba(42, 157, 143, 0.25);
+  --shadow-btn-sage-active: 0 2px 0 rgba(23, 93, 84, 1), 0 4px 6px rgba(42, 157, 143, 0.25);
+}
+
+/* ================================================================
+   BASE LAYER
+   ================================================================ */
 @layer base {
   body {
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-    background-color: #fff8f4;
-    color: #1e1b18;
+    background-color: var(--srf);
+    color: var(--on-srf);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
   h1, h2, h3, h4, .font-display {
     font-family: 'Epilogue', serif, sans-serif;
@@ -18,6 +113,26 @@
   }
 }
 
+/* ================================================================
+   TYPOGRAPHY SCALE (from DESIGN.md)
+   ================================================================ */
+.typo-hero         { font-family: 'Epilogue'; font-size: 56px; font-weight: 800; line-height: 64px; letter-spacing: -0.03em; }
+.typo-hero-mobile  { font-family: 'Epilogue'; font-size: 38px; font-weight: 800; line-height: 44px; letter-spacing: -0.02em; }
+.typo-hl-lg        { font-family: 'Epilogue'; font-size: 36px; font-weight: 700; line-height: 44px; letter-spacing: -0.02em; }
+.typo-hl-md        { font-family: 'Epilogue'; font-size: 26px; font-weight: 700; line-height: 32px; letter-spacing: -0.015em; }
+.typo-hl-sm        { font-family: 'Epilogue'; font-size: 20px; font-weight: 600; line-height: 28px; }
+.typo-card-lg      { font-family: 'Epilogue'; font-size: 44px; font-weight: 900; line-height: 44px; letter-spacing: -0.04em; }
+.typo-card-sm      { font-family: 'Epilogue'; font-size: 20px; font-weight: 800; line-height: 20px; }
+.typo-body-lg      { font-family: 'Plus Jakarta Sans'; font-size: 18px; font-weight: 400; line-height: 28px; }
+.typo-body-md      { font-family: 'Plus Jakarta Sans'; font-size: 15px; font-weight: 400; line-height: 24px; }
+.typo-body-sm      { font-family: 'Plus Jakarta Sans'; font-size: 13px; font-weight: 500; line-height: 18px; }
+.typo-label-lg     { font-family: 'Space Grotesk'; font-size: 14px; font-weight: 700; line-height: 18px; letter-spacing: 0.06em; }
+.typo-label-md     { font-family: 'Space Grotesk'; font-size: 12px; font-weight: 600; line-height: 16px; letter-spacing: 0.08em; }
+.typo-label-stamp  { font-family: 'Space Grotesk'; font-size: 10px; font-weight: 700; line-height: 12px; letter-spacing: 0.12em; }
+
+/* ================================================================
+   UTILITIES
+   ================================================================ */
 @layer utilities {
   .perspective-1000 {
     perspective: 1000px;
@@ -34,26 +149,216 @@
   }
 }
 
-/* Atelier Risograph Tabletop Desk / Linen Surface */
+/* ================================================================
+   TABLETOP LINEN SURFACE (Desk Level 0)
+   ================================================================ */
 .bg-tabletop-linen {
-  background-color: #f7f3e9;
-  background-image: 
+  background-color: var(--clr-linen);
+  background-image:
     radial-gradient(circle at 50% 30%, rgba(255, 248, 244, 0.85) 0%, rgba(240, 231, 219, 0.95) 100%),
-    radial-gradient(#1e1b18 0.75px, transparent 0.75px),
-    radial-gradient(#8e706b 0.5px, transparent 0.5px);
+    radial-gradient(var(--clr-charcoal) 0.75px, transparent 0.75px),
+    radial-gradient(var(--outline) 0.5px, transparent 0.5px);
   background-size: 100% 100%, 24px 24px, 12px 12px;
   background-position: 0 0, 0 0, 6px 6px;
 }
 
-/* Tactile Washi Tape Strip */
+/* ── Warm Vignette Overlays (45-degree desk lamp) ── */
+.vignette-warm::before {
+  content: '';
+  position: absolute;
+  top: -128px;
+  left: -128px;
+  width: 600px;
+  height: 600px;
+  border-radius: 9999px;
+  background: rgba(255, 218, 212, 0.3);
+  filter: blur(48px);
+  pointer-events: none;
+  z-index: 0;
+}
+.vignette-warm::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: -160px;
+  width: 550px;
+  height: 550px;
+  border-radius: 9999px;
+  background: rgba(213, 227, 255, 0.4);
+  filter: blur(48px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── Risograph Micro-Texture Overlay ── */
+.riso-texture::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.035;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  background-image:
+    radial-gradient(circle at 50% 30%, var(--clr-charcoal) 1px, transparent 1px),
+    radial-gradient(circle at 20% 80%, var(--primary) 1.5px, transparent 1.5px);
+  background-size: 24px 24px, 36px 36px;
+  z-index: 0;
+}
+
+/* ================================================================
+   WASHI TAPE STRIPS
+   ================================================================ */
 .washi-tape {
   position: relative;
   background-color: rgba(244, 162, 97, 0.85);
-  box-shadow: 0 1px 3px rgba(30, 27, 24, 0.15);
+  box-shadow: var(--shadow-lv1);
   mix-blend-mode: multiply;
+  clip-path: polygon(2% 0%, 98% 0%, 100% 100%, 0% 100%);
 }
 
-/* Keyframe Animations */
+.washi-tape-primary {
+  position: relative;
+  background-color: rgba(224, 77, 58, 0.9);
+  box-shadow: var(--shadow-lv1);
+  clip-path: polygon(0% 0%, 100% 0%, 96% 100%, 4% 100%);
+}
+
+/* ================================================================
+   ARTISAN DESK BUTTONS (with physical 3D push)
+   ================================================================ */
+.btn-desk-primary {
+  background-color: var(--clr-vermilion);
+  color: var(--on-primary);
+  border-radius: var(--rd-md);
+  font-family: 'Space Grotesk', monospace;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: var(--shadow-btn-primary);
+  transition: all 0.15s ease;
+  cursor: pointer;
+  border: none;
+}
+.btn-desk-primary:hover {
+  filter: brightness(1.05);
+}
+.btn-desk-primary:active {
+  transform: translateY(3px);
+  box-shadow: var(--shadow-btn-primary-active);
+}
+.btn-desk-primary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.btn-desk-sage {
+  background-color: var(--clr-sage);
+  color: var(--on-primary);
+  border-radius: var(--rd-md);
+  font-family: 'Space Grotesk', monospace;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: var(--shadow-btn-sage);
+  transition: all 0.15s ease;
+  cursor: pointer;
+  border: none;
+}
+.btn-desk-sage:hover { filter: brightness(1.05); }
+.btn-desk-sage:active { transform: translateY(3px); box-shadow: var(--shadow-btn-sage-active); }
+.btn-desk-sage:disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+
+.btn-desk-tertiary {
+  background-color: var(--tertiary-container);
+  color: var(--on-tertiary-container);
+  border-radius: var(--rd-md);
+  font-family: 'Space Grotesk', monospace;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: var(--shadow-btn-tertiary);
+  transition: all 0.15s ease;
+  cursor: pointer;
+  border: none;
+}
+.btn-desk-tertiary:hover { filter: brightness(1.05); }
+.btn-desk-tertiary:active { transform: translateY(3px); box-shadow: var(--shadow-btn-tertiary-active); }
+.btn-desk-tertiary:disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+
+/* ================================================================
+   CARD ELEVATIONS
+   ================================================================ */
+.card-lv1 {
+  box-shadow: var(--shadow-lv1);
+  border-radius: var(--rd-md);
+}
+.card-lv2 {
+  box-shadow: var(--shadow-lv2);
+  border-radius: var(--rd-md);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.card-lv2:hover {
+  transform: translateY(-12px) rotate(1.5deg) scale(1.03);
+  box-shadow: var(--shadow-lv3);
+}
+
+/* ── Deboss Letterpress Effect for Score Tokens ── */
+.deboss {
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8), 0 -1px 0 rgba(0, 0, 0, 0.15);
+}
+
+/* ── Physical Card Inset (die-cut cotton paper edge) ── */
+.card-inset {
+  box-shadow: inset 0 0 0 1px rgba(30, 27, 24, 0.08);
+}
+
+/* ================================================================
+   MODAL OVERLAY (Level 4 Elevation)
+   ================================================================ */
+.modal-backdrop {
+  background-color: rgba(247, 243, 233, 0.6);
+  backdrop-filter: blur(4px);
+}
+.modal-container {
+  box-shadow: var(--shadow-lv4);
+  border-radius: var(--rd-xl);
+  background: var(--srf-lowest);
+}
+
+/* ================================================================
+   DRAWER PANEL
+   ================================================================ */
+.drawer-panel {
+  background-color: var(--srf);
+  border-left: 1px solid var(--outline-variant);
+  box-shadow: -8px 0 24px rgba(30, 27, 24, 0.12);
+}
+
+/* ================================================================
+   SCORE TOKEN (Double-Ringed Circular Disk)
+   ================================================================ */
+.score-token {
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--rd-full);
+  background: var(--clr-ivory);
+  border: 2px solid var(--outline-variant);
+  box-shadow: var(--shadow-lv1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Epilogue';
+  font-weight: 900;
+  font-size: 12px;
+}
+
+/* ================================================================
+   KEYFRAME ANIMATIONS
+   ================================================================ */
 @keyframes shake-screen {
   0%, 100% { transform: translate(0, 0) rotate(0deg); }
   15% { transform: translate(-6px, 3px) rotate(-0.8deg); }
@@ -63,7 +368,6 @@
   75% { transform: translate(-2px, 1px) rotate(-0.2deg); }
   90% { transform: translate(2px, -1px) rotate(0.1deg); }
 }
-
 .animate-screen-shake {
   animation: shake-screen 0.45s cubic-bezier(.36, .07, .19, .97) both;
 }
@@ -72,51 +376,52 @@
   0% { opacity: 0.55; }
   100% { opacity: 0; }
 }
-
 .animate-red-flash {
   animation: red-flash 0.5s ease-out forwards;
 }
 
 @keyframes gold-pulse {
-  0%, 100% {
-    box-shadow: 0 0 12px rgba(244, 162, 97, 0.4), 0 0 24px rgba(224, 77, 58, 0.2);
-  }
-  50% {
-    box-shadow: 0 0 24px rgba(244, 162, 97, 0.8), 0 0 40px rgba(224, 77, 58, 0.4);
-  }
+  0%, 100% { box-shadow: 0 0 12px rgba(244, 162, 97, 0.4), 0 0 24px rgba(224, 77, 58, 0.2); }
+  50% { box-shadow: 0 0 24px rgba(244, 162, 97, 0.8), 0 0 40px rgba(224, 77, 58, 0.4); }
 }
-
 .animate-gold-pulse {
   animation: gold-pulse 2s infinite ease-in-out;
 }
 
 @keyframes float-score {
-  0% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-44px) scale(1.2);
-  }
+  0% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-44px) scale(1.2); }
 }
-
 .animate-float-score {
   animation: float-score 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Smooth custom scrollbars */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+@keyframes slide-in-right {
+  from { transform: translateX(100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
 }
-::-webkit-scrollbar-track {
-  background: rgba(30, 27, 24, 0.05);
+.animate-slide-in {
+  animation: slide-in-right 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
-::-webkit-scrollbar-thumb {
-  background: rgba(142, 112, 107, 0.3);
-  border-radius: 9999px;
+
+@keyframes fade-zoom-in {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
 }
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(142, 112, 107, 0.5);
+.animate-modal-in {
+  animation: fade-zoom-in 0.25s ease-out forwards;
 }
+
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.animate-spin-slow {
+  animation: spin-slow 20s linear infinite;
+}
+
+/* ── Smooth custom scrollbars ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: rgba(30, 27, 24, 0.05); }
+::-webkit-scrollbar-thumb { background: rgba(142, 112, 107, 0.3); border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(142, 112, 107, 0.5); }

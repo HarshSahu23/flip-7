@@ -9,7 +9,7 @@ import { MatIconModule } from '@angular/material/icon';
   template: `
     @if (imageSrc(); as src) {
       <div
-        class="relative select-none rounded-xl transition-all duration-200 overflow-hidden shrink-0 group"
+        class="relative select-none rounded-xl transition-all duration-300 overflow-hidden shrink-0 group"
         [class]="containerClasses()"
       >
         <!-- Authentic Extracted Card Face Image -->
@@ -17,19 +17,24 @@ import { MatIconModule } from '@angular/material/icon';
           [src]="src"
           [alt]="cardAlt()"
           referrerpolicy="no-referrer"
-          class="w-full h-full object-cover rounded-xl transition-transform duration-200 group-hover:scale-[1.02]"
+          class="w-full h-full object-cover rounded-xl transition-transform duration-300 group-hover:scale-[1.02]"
           [class.grayscale]="isBusted()"
           [class.opacity-40]="isBusted()"
           loading="eager"
         />
 
-        <!-- Physical Card Tooth & Border Inset Overlay -->
-        <div class="absolute inset-0 rounded-xl pointer-events-none border border-[#1e1b18]/15 shadow-inner"></div>
+        <!-- Physical Card Tooth & Die-Cut Edge Overlay (inset shadow) -->
+        <div class="absolute inset-0 rounded-xl pointer-events-none card-inset"></div>
+
+        <!-- Subtle Paper Grain Overlay -->
+        <div class="absolute inset-0 rounded-xl pointer-events-none opacity-[0.04] mix-blend-multiply bg-repeat"
+          style="background-image: radial-gradient(#1e1b18 1px, transparent 1px); background-size: 8px 8px;">
+        </div>
 
         <!-- Busted Strike-through Badge Overlay -->
         @if (isBusted()) {
-          <div class="absolute inset-0 flex items-center justify-center bg-[#ae291b]/20 pointer-events-none">
-            <div class="bg-[#ae291b] text-white px-2 py-0.5 rounded font-stamp font-bold text-[9px] uppercase tracking-wider shadow rotate-[-12deg]">
+          <div class="absolute inset-0 flex items-center justify-center bg-[#E04D3A]/20 pointer-events-none">
+            <div class="bg-[#E04D3A] text-white px-3 py-1 rounded font-display font-black text-xs uppercase tracking-widest shadow-lg rotate-[-12deg]">
               BUST
             </div>
           </div>
@@ -96,14 +101,23 @@ export class CardView {
   containerClasses = computed(() => {
     const dims = this.containerDimensions();
     const s = this.size();
+
+    // Level 2 card elevation with thick cotton bevel
     const baseShadow = s === 'large'
-      ? 'shadow-[0_8px_24px_rgba(30,27,24,0.2),0_2px_6px_rgba(30,27,24,0.1)]'
+      ? 'shadow-[0_20px_35px_-8px_rgba(30,27,24,0.22),0_4px_10px_rgba(30,27,24,0.12)]'
+      : s === 'medium'
+      ? 'shadow-[0_4px_12px_rgba(30,27,24,0.18),0_1px_2px_rgba(30,27,24,0.1)]'
       : 'shadow-[0_2px_6px_rgba(30,27,24,0.14)]';
 
     if (this.isBusted()) {
       return `${dims} ${baseShadow} opacity-60`;
     }
 
-    return `${dims} ${baseShadow} hover:-translate-y-1 hover:shadow-[0_10px_20px_rgba(30,27,24,0.22)] cursor-default`;
+    // Level 3 hover lift
+    const hoverEffect = s === 'large'
+      ? 'hover:-translate-y-3 hover:rotate-1 hover:scale-[1.03] hover:shadow-[0_24px_38px_-8px_rgba(30,27,24,0.22),0_12px_18px_-4px_rgba(30,27,24,0.12)]'
+      : 'hover:-translate-y-1.5 hover:shadow-[0_10px_20px_rgba(30,27,24,0.22)]';
+
+    return `${dims} ${baseShadow} ${hoverEffect} cursor-default`;
   });
 }

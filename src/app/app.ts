@@ -17,6 +17,7 @@ import {
   resolveActionTarget,
   canPlayerStay,
 } from './game/rules';
+import { Player } from './game/deck';
 import { sounds } from './game/audio';
 import { ConfettiEngine } from './game/confetti';
 import { CardView } from './components/card-view';
@@ -280,6 +281,16 @@ export class App implements OnInit {
     }));
     const initial = createInitialState(configs, current.targetScore);
     this.gameState.set(initial);
+  }
+
+  uniqueCardCount(player: Player): number {
+    if (!player || player.status === 'busted') return 0;
+    const nums = new Set(
+      player.roundCards
+        .filter((c) => c.type === 'number' && typeof c.numberValue === 'number')
+        .map((c) => c.numberValue as number)
+    );
+    return nums.size;
   }
 
   private triggerBustVFX(): void {
