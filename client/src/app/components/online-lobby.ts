@@ -37,7 +37,7 @@ import { QueueWaitingCard } from './queue-waiting-card';
                 Flip 7 Online Salon
               </h1>
               <p class="text-[11px] text-[#5a413d] font-stamp">
-                Authoritative Server Decks · Private Rooms · Live Matchmaking
+                Private Rooms · Play With Friends · Find a Table
               </p>
             </div>
           </div>

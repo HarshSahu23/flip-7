@@ -24,14 +24,14 @@
   <!-- ======================================================================= -->
   <!-- TOP NAVIGATION & UTILITY BAR -->
   <!-- ======================================================================= -->
-  <header class="h-14 px-6 border-b border-[#e2bfb9]/80 bg-[#fff8f4]/90 backdrop-blur-md flex items-center justify-between gap-8 shrink-0 z-20 shadow-[0_1px_8px_rgba(30,27,24,0.04)]">
+  <header class="h-16 px-4 md:px-8 border-b border-[#e2bfb9]/80 bg-[#fff8f4]/90 backdrop-blur-md flex items-center justify-between gap-8 shrink-0 z-20 shadow-[0_1px_8px_rgba(30,27,24,0.04)]">
     <!-- Zone 1: Brand Title -->
     <button
       type="button"
       (click)="returnToHome()"
-      class="font-display font-black text-lg tracking-tight text-[#ae291b] whitespace-nowrap shrink-0 cursor-pointer hover:opacity-80 transition"
+      class="brand-title font-display font-black text-lg tracking-tight text-[#1d3557] whitespace-nowrap shrink-0 cursor-pointer hover:opacity-80 transition"
     >
-      FLIP 7
+      <span class="brand-mark" aria-hidden="true">7</span><span>FLIP <span class="text-[#E04D3A]">7</span><small class="brand-subtitle">THE CARD GAME</small></span>
     </button>
 
     <!-- Zone 2: Navigation / Active Session Context -->
@@ -191,9 +191,9 @@
     </div>
 
     <!-- MAIN TABLE CONTENT -->
-    <main class="flex-1 flex flex-col justify-between p-4 md:p-6 overflow-hidden relative tabular-nums">
+    <main class="table-board flex-1 flex flex-col justify-between p-4 md:p-6 overflow-y-auto relative tabular-nums">
       <!-- DEALER & ACTIVE CARD ZONE (Top Center Stage) -->
-      <div class="flex items-center justify-between gap-6 max-w-5xl mx-auto w-full my-auto shrink-0 py-2">
+      <div class="table-stage flex items-center justify-between gap-6 max-w-5xl mx-auto w-full my-auto shrink-0 py-2">
         <!-- Left: 3D Stacked Deck with Authentic Card Back -->
         <div class="flex flex-col items-center">
           <div class="relative w-[100px] h-[155px] perspective-1000 group">
@@ -307,7 +307,7 @@
       </div>
 
       <!-- BOTTOM: PLAYER TILES TABLE GRID -->
-      <div class="w-full max-w-7xl mx-auto h-[46vh] min-h-[250px] max-h-[370px] grid gap-3" [class]="playerGridClass()">
+      <div class="player-grid w-full max-w-7xl mx-auto h-[46vh] min-h-[250px] max-h-[370px] grid gap-3" [class]="playerGridClass()">
         @for (player of state.players; track player.id; let idx = $index) {
           <app-player-tile
             [player]="player"
@@ -393,11 +393,11 @@
     <!-- ======================================================================= -->
     <!-- VIEW 3: ARTISANAL TABLETOP LANDING / MODE SELECTION SCREEN -->
     <!-- ======================================================================= -->
-    <main class="flex-1 overflow-y-auto p-6 md:p-10 flex flex-col items-center justify-center">
+    <main class="landing-page flex-1 overflow-y-auto p-6 md:p-10 flex flex-col items-center justify-center">
       <div class="w-full max-w-5xl mx-auto flex flex-col items-center text-center space-y-8">
         <!-- Editorial Kicker -->
         <div class="text-xs font-stamp font-bold uppercase tracking-widest text-[#8e706b]">
-          Edition 3.1 · 94-Card Deck · Odds & Matrix Telemetry · Pass & Play + Online Salon
+          A LITTLE LUCK · A LITTLE STRATEGY · A LOT OF FUN
         </div>
 
         <!-- Hero Title & Prose -->
@@ -411,7 +411,7 @@
         </div>
 
         <!-- Iconic Card Fan Showcase -->
-        <div class="flex items-center justify-center gap-3 md:gap-5 py-2">
+        <div class="card-fan flex items-center justify-center gap-3 md:gap-5 py-2">
           <div class="transform -rotate-6 translate-y-2 transition-transform hover:-translate-y-2">
             <img src="/cards/action_second_chance.png" alt="Second Chance Card" referrerpolicy="no-referrer" class="w-24 md:w-28 rounded-xl shadow-md border border-[#1e1b18]/15" />
           </div>
@@ -432,7 +432,7 @@
         <!-- Primary Mode Selection Cards (Play Offline vs Play Online) -->
         <div class="w-full max-w-3xl grid grid-cols-1 md:grid-cols-2 gap-5 text-left pt-2">
           <!-- Mode 1: Play Offline (Pass & Play) -->
-          <div class="bg-[#fffdf8] border border-[#e2bfb9] rounded-2xl p-6 shadow-xs flex flex-col justify-between space-y-5">
+          <div class="mode-card bg-[#fffdf8] border border-[#e2bfb9] rounded-2xl p-6 shadow-xs flex flex-col justify-between space-y-5">
             <div class="space-y-2">
               <div class="text-xs font-stamp font-bold uppercase tracking-wider text-[#8b4c11]">
                 Local Tabletop · 2 to 8 Players
@@ -441,7 +441,7 @@
                 Play Offline (Pass & Play)
               </h2>
               <p class="text-xs text-[#5a413d] leading-relaxed">
-                Gather around a single laptop or desktop screen. Full 94-card persistent deck, live Odds & Matrix probability counter, and keyboard shortcuts.
+                Gather around a single laptop or desktop screen. Share the table, take turns flipping cards, and see who can reach the target first.
               </p>
             </div>
             <button
@@ -458,16 +458,16 @@
           </div>
 
           <!-- Mode 2: Play Online (Multiplayer Rooms & Matchmaking) -->
-          <div class="bg-[#fffdf8] border border-[#e2bfb9] rounded-2xl p-6 shadow-xs flex flex-col justify-between space-y-5">
+          <div class="mode-card bg-[#fffdf8] border border-[#e2bfb9] rounded-2xl p-6 shadow-xs flex flex-col justify-between space-y-5">
             <div class="space-y-2">
               <div class="text-xs font-stamp font-bold uppercase tracking-wider text-[#1d3557]">
-                Socket.io Real-Time · 2 to 6 Players
+                Play Together · 2 to 6 Players
               </div>
               <h2 class="text-xl font-display font-black text-[#1e1b18] tracking-tight">
                 Play Online (Multiplayer)
               </h2>
               <p class="text-xs text-[#5a413d] leading-relaxed">
-                Host a 6-character private room, join friends via Quick Tunnel invite links, or enter the bucket matchmaking queue with anti-cheat deck telemetry.
+                Create a private room, invite your friends, or find a table and play together online.
               </p>
             </div>
             <button

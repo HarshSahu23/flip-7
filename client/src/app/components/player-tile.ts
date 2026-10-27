@@ -10,12 +10,12 @@ import { MatIconModule } from '@angular/material/icon';
   template: `
     @if (player(); as p) {
       <div
-        class="relative flex flex-col justify-between rounded-xl border transition-all duration-200 p-3 h-full overflow-hidden select-none bg-[#fffdf8]"
+        class="relative flex flex-col justify-between player-mat rounded-xl border transition-all duration-300 p-3 h-full overflow-hidden select-none bg-[#fffdf8]"
         [class]="containerClasses()"
       >
         <!-- Active Turn Spotlight Top Edge Indicator -->
         @if (isActiveTurn()) {
-          <div class="absolute top-0 left-0 right-0 h-1 bg-[#ae291b]"></div>
+          <div class="absolute top-0 left-0 right-0 h-1 bg-[#E04D3A]"></div>
         }
 
         <!-- Top Row: Avatar, Name, Total Score & Status -->
@@ -192,7 +192,7 @@ export class PlayerTile {
     const active = this.isActiveTurn();
 
     if (active) {
-      return 'border-[#ae291b] shadow-[0_4px_16px_rgba(174,41,27,0.18)] ring-2 ring-[#ae291b]/20';
+      return 'border-[#E04D3A] shadow-[0_4px_16px_rgba(224,77,58,0.18)] ring-2 ring-[#E04D3A]/20';
     }
 
     if (p.status === 'BANKED' || p.status === 'FLIP_7_WINNER') {

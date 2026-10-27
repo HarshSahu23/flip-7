@@ -88,7 +88,7 @@ const PNG_AVAILABLE_KEYS = new Set<string>([
         }
 
         <!-- Physical Card Tooth & Border Inset Overlay -->
-        <div class="absolute inset-0 rounded-xl pointer-events-none border border-[#1e1b18]/15 shadow-inner"></div>
+        <div class="absolute inset-0 rounded-xl pointer-events-none card-inset"></div>
 
         <!-- Busted Strike-through Stamp Overlay -->
         @if (isBusted()) {
