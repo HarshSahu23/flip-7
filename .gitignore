@@ -48,3 +48,5 @@ Thumbs.db
 
 resources/*
 client/public/assets/runtime-config.json*
+client/.angular/*
+client/dist/*
