@@ -1,0 +1,54 @@
+services:
+  # 1. Ephemeral Cloudflare Quick Tunnel (Bypasses ISP CGNAT, provides HTTPS/WSS)
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: flip7-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://game-server:3000
+    depends_on:
+      - game-server
+
+  # 2. Authoritative Node.js + Socket.io Game Server
+  game-server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    container_name: flip7-server
+    restart: unless-stopped
+    expose:
+      - "3000"
+    ports:
+      - "3000:3000" # Bound to localhost for local WSL2/Windows testing
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-flip7}:${POSTGRES_PASSWORD:-flip7secret}@db:5432/${POSTGRES_DB:-flip7db}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:4200,https://your-github-username.github.io}
+      - FIREBASE_PROJECT_ID=${FIREBASE_PROJECT_ID}
+      - FIREBASE_CLIENT_EMAIL=${FIREBASE_CLIENT_EMAIL}
+      - FIREBASE_PRIVATE_KEY=${FIREBASE_PRIVATE_KEY}
+      - MAX_ACTIVE_ROOMS=100
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # 3. PostgreSQL Database for Registered Player Progress & Match History
+  db:
+    image: postgres:16-alpine
+    container_name: flip7-db
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:-flip7}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-flip7secret}
+      - POSTGRES_DB=${POSTGRES_DB:-flip7db}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./server/src/db/schema.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-flip7} -d $${POSTGRES_DB:-flip7db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pg_data:

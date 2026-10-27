@@ -6,7 +6,10 @@ const angular = require('angular-eslint');
 
 module.exports = defineConfig([
   {
-    files: ['**/*.ts'],
+    ignores: ['**/dist/**', '**/node_modules/**', '**/.angular/**'],
+  },
+  {
+    files: ['client/src/**/*.ts'],
     extends: [
       eslint.configs.recommended,
       tseslint.configs.recommended,
@@ -34,7 +37,15 @@ module.exports = defineConfig([
     },
   },
   {
-    files: ['**/*.html'],
+    files: ['shared/src/**/*.ts', 'server/src/**/*.ts'],
+    extends: [
+      eslint.configs.recommended,
+      tseslint.configs.recommended,
+      tseslint.configs.stylistic,
+    ],
+  },
+  {
+    files: ['client/src/**/*.html'],
     extends: [
       angular.configs.templateRecommended,
       angular.configs.templateAccessibility,
@@ -42,3 +53,4 @@ module.exports = defineConfig([
     rules: {},
   }
 ]);
+

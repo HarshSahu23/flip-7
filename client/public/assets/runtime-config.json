@@ -1,0 +1,8 @@
+{
+  "serverUrl": "",
+  "firebase": {
+    "apiKey": "",
+    "authDomain": "",
+    "projectId": ""
+  }
+}
