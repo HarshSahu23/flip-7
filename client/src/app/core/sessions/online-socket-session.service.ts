@@ -40,7 +40,7 @@ export class OnlineSocketSessionService extends GameSessionAdapter {
     const user = this.authService.currentUser();
     if (!user) return;
 
-    if (this.socket?.connected) {
+    if (this.socket?.active) {
       return;
     }
 
@@ -51,12 +51,11 @@ export class OnlineSocketSessionService extends GameSessionAdapter {
     this.socket = io(endpoint, {
       path: '/socket.io',
       transports: ['polling', 'websocket'],
-      auth: {
-        token: user.token,
-        uid: user.uid,
-        displayName: user.displayName,
-        isGuest: user.isGuest,
-        email: user.email,
+      auth: (callback) => {
+        void this.authService.getIdToken().then((token) => callback({
+          token,
+          displayName: this.authService.currentUser()?.displayName,
+        })).catch(() => callback({}));
       },
       reconnection: true,
       reconnectionAttempts: 10,

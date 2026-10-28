@@ -120,7 +120,7 @@ export class CardView {
 
   imageSrc = computed(() => {
     if (this.isBack()) {
-      return '/cards/card_back.png';
+      return 'cards/card_back.png';
     }
     const c = this.card();
     if (!c) return '';
@@ -130,19 +130,19 @@ export class CardView {
     }
 
     if (c.category === 'NUMBER' && typeof c.numberValue === 'number') {
-      return `/cards/num_${c.numberValue}.png`;
+      return `cards/num_${c.numberValue}.png`;
     }
 
     if (c.category === 'ACTION') {
-      if (c.actionType === 'SECOND_CHANCE') return '/cards/action_second_chance.png';
-      if (c.actionType === 'FREEZE') return '/cards/action_freeze.png';
-      if (c.actionType === 'FLIP_THREE') return '/cards/action_flip_three.png';
+      if (c.actionType === 'SECOND_CHANCE') return 'cards/action_second_chance.png';
+      if (c.actionType === 'FREEZE') return 'cards/action_freeze.png';
+      if (c.actionType === 'FLIP_THREE') return 'cards/action_flip_three.png';
     }
 
     if (c.category === 'MODIFIER') {
-      if (c.modifierType === '+2') return '/cards/mod_plus_2.png';
-      if (c.modifierType === '+4') return '/cards/mod_plus_4.png';
-      if (c.modifierType === '+10') return '/cards/mod_plus_10.png';
+      if (c.modifierType === '+2') return 'cards/mod_plus_2.png';
+      if (c.modifierType === '+4') return 'cards/mod_plus_4.png';
+      if (c.modifierType === '+10') return 'cards/mod_plus_10.png';
     }
 
     return '';

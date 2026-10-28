@@ -39,14 +39,16 @@ export function initFirebaseAdmin(): void {
 }
 
 /**
- * Verifies a Firebase ID token using firebase-admin when credentials are configured,
- * or decodes a signed/structured client auth token in local/preview environments.
+ * Requires a verified Firebase ID token for every online identity.
  */
 export async function verifyAuthToken(
   token: string | undefined,
   fallbackMeta?: { displayName?: string; isGuest?: boolean; uid?: string; email?: string | null }
 ): Promise<AuthenticatedIdentity> {
   initFirebaseAdmin();
+
+  if (!token) throw new Error('AUTHENTICATION_REQUIRED');
+  if (!firebaseInitialized) throw new Error('AUTHENTICATION_UNAVAILABLE');
 
   if (token && firebaseInitialized) {
     try {
@@ -64,38 +66,6 @@ export async function verifyAuthToken(
     } catch {
       throw new Error('INVALID_FIREBASE_TOKEN');
     }
-  }
-
-  // If token is a JSON-encoded local/preview identity token (used when Firebase Admin keys are not set in .env)
-  if (token && token.startsWith('flip7_auth_')) {
-    try {
-      const rawJson = Buffer.from(token.replace('flip7_auth_', ''), 'base64').toString('utf8');
-      const parsed = JSON.parse(rawJson) as {
-        uid: string;
-        displayName: string;
-        email?: string | null;
-        isGuest: boolean;
-      };
-      if (parsed.uid) {
-        return {
-          userId: parsed.uid.slice(0, 128),
-          displayName: (parsed.displayName || 'Player').slice(0, 32),
-          email: parsed.email || null,
-          isGuest: Boolean(parsed.isGuest),
-        };
-      }
-    } catch {
-      // Fall through
-    }
-  }
-
-  if (fallbackMeta?.uid) {
-    return {
-      userId: fallbackMeta.uid.slice(0, 128),
-      displayName: (fallbackMeta.displayName || 'Guest Player').slice(0, 32),
-      email: fallbackMeta.email || null,
-      isGuest: fallbackMeta.isGuest ?? true,
-    };
   }
 
   throw new Error('AUTHENTICATION_REQUIRED');

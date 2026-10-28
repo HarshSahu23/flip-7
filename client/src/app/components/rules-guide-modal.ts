@@ -50,14 +50,14 @@ import { MatIconModule } from '@angular/material/icon';
             </h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
               <div class="p-2.5 rounded-lg bg-[#faf2ed] border border-[#e2bfb9]/70 flex items-start gap-2.5">
-                <img src="/cards/num_7.png" alt="Card 7" referrerpolicy="no-referrer" class="w-10 h-16 rounded shadow-xs shrink-0 object-cover" />
+                <img src="cards/num_7.png" alt="Card 7" referrerpolicy="no-referrer" class="w-10 h-16 rounded shadow-xs shrink-0 object-cover" />
                 <div>
                   <strong class="text-[#1e1b18] font-bold">79 Number Cards (0 to 12):</strong>
                   <p class="text-[#5a413d] text-[11px] mt-0.5">Card value equals its quantity: 0 (x1), 1 (x1), 2 (x2)... 12 (x12). Number 7 has 7 copies!</p>
                 </div>
               </div>
               <div class="p-2.5 rounded-lg bg-[#faf2ed] border border-[#e2bfb9]/70 flex items-start gap-2.5">
-                <img src="/cards/action_second_chance.png" alt="Second Chance" referrerpolicy="no-referrer" class="w-10 h-16 rounded shadow-xs shrink-0 object-cover" />
+                <img src="cards/action_second_chance.png" alt="Second Chance" referrerpolicy="no-referrer" class="w-10 h-16 rounded shadow-xs shrink-0 object-cover" />
                 <div>
                   <strong class="text-[#1e1b18] font-bold">9 Action Cards:</strong>
                   <ul class="text-[#5a413d] text-[11px] mt-0.5 space-y-0.5">
@@ -69,7 +69,7 @@ import { MatIconModule } from '@angular/material/icon';
               </div>
             </div>
             <div class="p-2.5 rounded-lg bg-[#faf2ed] border border-[#e2bfb9]/70 text-xs flex items-center gap-3">
-              <img src="/cards/mod_plus_10.png" alt="+10 Modifier" referrerpolicy="no-referrer" class="w-8 h-12 rounded shadow-xs shrink-0 object-cover" />
+              <img src="cards/mod_plus_10.png" alt="+10 Modifier" referrerpolicy="no-referrer" class="w-8 h-12 rounded shadow-xs shrink-0 object-cover" />
               <div>
                 <strong class="text-[#1e1b18]">6 Modifier Cards:</strong>
                 <span class="text-[#5a413d] ml-1">Bonus cards (<strong class="text-[#2a9d8f]">+2, +4, +6, +8, +10</strong>) add points. Multiplier (<strong class="text-[#ae291b]">x2</strong>) doubles number card sum!</span>

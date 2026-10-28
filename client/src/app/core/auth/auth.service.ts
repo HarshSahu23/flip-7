@@ -9,7 +9,7 @@ import {
   signInWithPopup,
   linkWithPopup,
   signOut as fbSignOut,
-  onAuthStateChanged,
+  onIdTokenChanged,
   updateProfile,
 } from 'firebase/auth';
 import { PlayerHistoryResponse } from '@flip7/shared';
@@ -22,8 +22,6 @@ export interface AuthUser {
   isGuest: boolean;
   token: string;
 }
-
-const LOCAL_AUTH_STORAGE_KEY = 'flip7_auth_identity_v1';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -52,7 +50,7 @@ export class AuthService {
           projectId: fbCfg.projectId,
         });
         this.firebaseAuth = getAuth(this.firebaseApp);
-        onAuthStateChanged(this.firebaseAuth, async (user) => {
+        onIdTokenChanged(this.firebaseAuth, async (user) => {
           if (user) {
             const token = await user.getIdToken();
             this._currentUser.set({
@@ -68,22 +66,11 @@ export class AuthService {
         });
         return;
       } catch {
-        // Fallback to local token provider if Firebase client keys are not configured
+        // Report unavailable sign-in below.
       }
     }
 
-    // Restore persisted identity from localStorage
-    const saved = localStorage.getItem(LOCAL_AUTH_STORAGE_KEY);
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved) as AuthUser;
-        if (parsed.uid && parsed.token) {
-          this._currentUser.set(parsed);
-        }
-      } catch {
-        localStorage.removeItem(LOCAL_AUTH_STORAGE_KEY);
-      }
-    }
+    this._authError.set('Online sign-in is unavailable. Check the Firebase configuration.');
   }
 
   public async continueAsGuest(nickname: string): Promise<AuthUser> {
@@ -107,18 +94,7 @@ export class AuthService {
         return authUser;
       }
 
-      const existing = this._currentUser();
-      const uid =
-        existing?.uid ||
-        `guest_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-      const authUser = this.createStructuredAuthUser({
-        uid,
-        displayName: cleanName,
-        email: null,
-        isGuest: true,
-      });
-      this.persistUser(authUser);
-      return authUser;
+      throw new Error('Online sign-in is unavailable. Check the Firebase configuration.');
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Failed to sign in as guest';
       this._authError.set(msg);
@@ -159,26 +135,7 @@ export class AuthService {
         return authUser;
       }
 
-      // Account linking preserving existing Guest UID if currently signed in as guest
-      const existing = this._currentUser();
-      const uid =
-        existing?.uid ||
-        `google_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-      const displayName =
-        preferredDisplayName?.trim() ||
-        (existing?.displayName && !existing.displayName.startsWith('Guest')
-          ? existing.displayName
-          : 'Atelier Member');
-      const email = `${displayName.toLowerCase().replace(/[^a-z0-9]/g, '.')}@gmail.com`;
-
-      const authUser = this.createStructuredAuthUser({
-        uid,
-        displayName,
-        email,
-        isGuest: false,
-      });
-      this.persistUser(authUser);
-      return authUser;
+      throw new Error('Online sign-in is unavailable. Check the Firebase configuration.');
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Google authentication failed';
       this._authError.set(msg);
@@ -188,40 +145,21 @@ export class AuthService {
     }
   }
 
-  public updateDisplayName(newName: string): void {
-    const cur = this._currentUser();
-    if (!cur) return;
-    const clean = newName.trim().slice(0, 24);
-    if (!clean) return;
-
-    const updated = this.createStructuredAuthUser({
-      uid: cur.uid,
-      displayName: clean,
-      email: cur.email,
-      isGuest: cur.isGuest,
-    });
-    this.persistUser(updated);
-  }
-
   public async signOut(): Promise<void> {
     if (this.firebaseAuth) {
       await fbSignOut(this.firebaseAuth);
-    }
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem(LOCAL_AUTH_STORAGE_KEY);
     }
     this._currentUser.set(null);
   }
 
   public async fetchMyLifetimeHistory(): Promise<PlayerHistoryResponse | null> {
-    const user = this._currentUser();
-    if (!user) return null;
+    if (!this._currentUser()) return null;
 
     const baseUrl = this.runtimeConfig.serverEndpoint() || '';
     try {
       const res = await fetch(`${baseUrl}/api/players/me/history`, {
         headers: {
-          Authorization: `Bearer ${user.token}`,
+          Authorization: `Bearer ${await this.getIdToken()}`,
         },
       });
       if (!res.ok) return null;
@@ -231,34 +169,9 @@ export class AuthService {
     }
   }
 
-  private createStructuredAuthUser(payload: {
-    uid: string;
-    displayName: string;
-    email: string | null;
-    isGuest: boolean;
-  }): AuthUser {
-    const encoded = btoa(
-      unescape(
-        encodeURIComponent(
-          JSON.stringify({
-            uid: payload.uid,
-            displayName: payload.displayName,
-            email: payload.email,
-            isGuest: payload.isGuest,
-          })
-        )
-      )
-    );
-    return {
-      ...payload,
-      token: `flip7_auth_${encoded}`,
-    };
-  }
-
-  private persistUser(user: AuthUser): void {
-    this._currentUser.set(user);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(LOCAL_AUTH_STORAGE_KEY, JSON.stringify(user));
-    }
+  public async getIdToken(): Promise<string> {
+    const user = this.firebaseAuth?.currentUser;
+    if (!user) throw new Error('Sign in to play online.');
+    return user.getIdToken();
   }
 }

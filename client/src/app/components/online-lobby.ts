@@ -3,6 +3,7 @@ import {
   Component,
   OnInit,
   computed,
+  effect,
   inject,
   output,
   signal,
@@ -137,6 +138,11 @@ import { QueueWaitingCard } from './queue-waiting-card';
         }
 
         <!-- Error Banner -->
+        @if (authService.authError(); as err) {
+          <div role="alert" class="p-3.5 rounded-xl bg-[#ffdad6] border border-[#ba1a1a]/40 text-[#93000a] text-xs">
+            {{ err }}
+          </div>
+        }
         @if (onlineSession.serverError(); as err) {
           <div class="p-3.5 rounded-xl bg-[#ffdad6] border border-[#ba1a1a]/40 text-[#93000a] text-xs flex items-center justify-between">
             <div class="flex items-center gap-2 font-medium">
@@ -465,6 +471,15 @@ export class OnlineLobby implements OnInit {
   });
   endpointControl = new FormControl<string>('', { nonNullable: true });
 
+  constructor() {
+    effect(() => {
+      if (this.authService.isAuthenticated()) {
+        this.onlineSession.connect();
+        this.checkPendingInviteJoin();
+      }
+    });
+  }
+
   waitingRoomState = computed(() => {
     const s = this.onlineSession.roomState();
     return s && s.status === 'WAITING_FOR_PLAYERS' ? s : null;
@@ -484,30 +499,29 @@ export class OnlineLobby implements OnInit {
       this.roomCodeControl.setValue(inviteRoom);
     }
 
-    if (this.authService.isAuthenticated()) {
-      this.onlineSession.connect();
-      if (inviteRoom) {
-        this.runtimeConfig.clearInviteRoomCode();
-        void this.onlineSession.joinPrivateRoom(inviteRoom);
-      }
-    }
   }
 
   async onContinueAsGuest(): Promise<void> {
-    await this.authService.continueAsGuest(this.nicknameControl.value);
-    this.onlineSession.connect();
-    this.checkPendingInviteJoin();
+    try {
+      await this.authService.continueAsGuest(this.nicknameControl.value);
+      this.onlineSession.connect();
+      this.checkPendingInviteJoin();
+    } catch { /* AuthService exposes the error in the lobby. */ }
   }
 
   async onSignInWithGoogle(): Promise<void> {
-    await this.authService.signInOrLinkWithGoogle(this.nicknameControl.value);
-    this.onlineSession.connect();
-    this.checkPendingInviteJoin();
+    try {
+      await this.authService.signInOrLinkWithGoogle(this.nicknameControl.value);
+      this.onlineSession.connect();
+      this.checkPendingInviteJoin();
+    } catch { /* AuthService exposes the error in the lobby. */ }
   }
 
   async onLinkGoogle(): Promise<void> {
     const currentName = this.authService.currentUser()?.displayName;
-    await this.authService.signInOrLinkWithGoogle(currentName);
+    try {
+      await this.authService.signInOrLinkWithGoogle(currentName);
+    } catch { /* AuthService exposes the error in the lobby. */ }
   }
 
   async onSignOut(): Promise<void> {

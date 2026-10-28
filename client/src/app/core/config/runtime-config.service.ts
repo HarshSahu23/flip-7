@@ -15,6 +15,7 @@ const STORAGE_SERVER_URL_KEY = 'flip7_server_endpoint_override';
 @Injectable({ providedIn: 'root' })
 export class RuntimeConfigService {
   private readonly _serverEndpoint = signal<string>('');
+  private defaultServerEndpoint = '';
   private readonly _inviteRoomCode = signal<string | null>(null);
   private readonly _firebaseConfig = signal<RuntimeConfig['firebase']>({});
 
@@ -45,16 +46,17 @@ export class RuntimeConfigService {
       }
     }
 
-    // 2. Load /assets/runtime-config.json
+    // 2. Load the runtime configuration relative to the application base URL
     try {
-      const res = await fetch('/assets/runtime-config.json', { cache: 'no-store' });
+      const res = await fetch(new URL('assets/runtime-config.json', document.baseURI), { cache: 'no-store' });
       if (res.ok) {
         const data = (await res.json()) as RuntimeConfig;
         if (data.firebase) {
           this._firebaseConfig.set(data.firebase);
         }
+        this.defaultServerEndpoint = data.serverUrl?.replace(/\/+$/, '') || '';
         if (!this._serverEndpoint() && data.serverUrl) {
-          this._serverEndpoint.set(data.serverUrl.replace(/\/+$/, ''));
+          this._serverEndpoint.set(this.defaultServerEndpoint);
         }
       }
     } catch {
@@ -62,7 +64,7 @@ export class RuntimeConfigService {
     }
 
     if (!this._serverEndpoint()) {
-      this._serverEndpoint.set(window.location.origin);
+      this._serverEndpoint.set(this.defaultServerEndpoint || window.location.origin);
     }
   }
 
@@ -71,7 +73,7 @@ export class RuntimeConfigService {
     const trimmed = url.trim().replace(/\/+$/, '');
     if (!trimmed) {
       localStorage.removeItem(STORAGE_SERVER_URL_KEY);
-      this._serverEndpoint.set(window.location.origin);
+      this._serverEndpoint.set(this.defaultServerEndpoint || window.location.origin);
       return;
     }
     localStorage.setItem(STORAGE_SERVER_URL_KEY, trimmed);
