@@ -4,6 +4,17 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      allow_server_url_override:
+        description: 'Enable Server URL Override UI & ?server= query param feature flag'
+        required: false
+        default: false
+        type: boolean
+      server_url:
+        description: 'Optional override for serverUrl in runtime-config.json'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -23,6 +34,25 @@ jobs:
         with:
           node-version: '24'
       - run: npm install --legacy-peer-deps --no-audit --no-fund
+      - name: Configure runtime-config.json (serverUrl & feature flags)
+        env:
+          INPUT_SERVER_URL: ${{ inputs.server_url || vars.FLIP7_SERVER_URL || '' }}
+          INPUT_ALLOW_OVERRIDE: ${{ inputs.allow_server_url_override || vars.ALLOW_SERVER_URL_OVERRIDE || '' }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const file = "client/public/assets/runtime-config.json";
+            const current = JSON.parse(fs.readFileSync(file, "utf8"));
+            if (process.env.INPUT_SERVER_URL && process.env.INPUT_SERVER_URL.trim()) {
+              current.serverUrl = process.env.INPUT_SERVER_URL.trim();
+            }
+            current.features = current.features || {};
+            if (process.env.INPUT_ALLOW_OVERRIDE === "true" || process.env.INPUT_ALLOW_OVERRIDE === "false") {
+              current.features.allowServerUrlOverride = process.env.INPUT_ALLOW_OVERRIDE === "true";
+            }
+            delete current.firebase;
+            fs.writeFileSync(file, JSON.stringify(current, null, 2) + "\n");
+          '
       - run: npm run build -- --base-href /flip-7/
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -36,3 +66,4 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+

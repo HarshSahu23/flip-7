@@ -28,6 +28,7 @@ export class AuthService {
   private runtimeConfig = inject(RuntimeConfigService);
   private firebaseApp: FirebaseApp | null = null;
   private firebaseAuth: Auth | null = null;
+  private initPromise: Promise<Auth> | null = null;
 
   private readonly _currentUser = signal<AuthUser | null>(null);
   private readonly _authError = signal<string | null>(null);
@@ -38,63 +39,133 @@ export class AuthService {
   public readonly isLoading = this._isLoading.asReadonly();
   public readonly isAuthenticated = computed(() => this._currentUser() !== null);
 
+  /**
+   * Kept as a no-op on initial page load so the Firebase API key is not fetched
+   * or exposed in network traces until the player actually signs in online.
+   */
   public init(): void {
-    if (typeof window === 'undefined') return;
-
-    const fbCfg = this.runtimeConfig.firebaseConfig();
-    if (fbCfg?.apiKey && fbCfg?.projectId) {
-      try {
-        this.firebaseApp = initializeApp({
-          apiKey: fbCfg.apiKey,
-          authDomain: fbCfg.authDomain || `${fbCfg.projectId}.firebaseapp.com`,
-          projectId: fbCfg.projectId,
-        });
-        this.firebaseAuth = getAuth(this.firebaseApp);
-        onIdTokenChanged(this.firebaseAuth, async (user) => {
-          if (user) {
-            const token = await user.getIdToken();
-            this._currentUser.set({
-              uid: user.uid,
-              displayName: user.displayName || `Guest ${user.uid.slice(0, 4)}`,
-              email: user.email,
-              isGuest: user.isAnonymous,
-              token,
-            });
-          } else {
-            this._currentUser.set(null);
-          }
-        });
-        return;
-      } catch {
-        // Report unavailable sign-in below.
-      }
-    }
-
-    this._authError.set('Online sign-in is unavailable. Check the Firebase configuration.');
+    // Lazy initialization happens inside ensureFirebaseInitialized() on sign-in.
   }
 
+  /**
+   * Lazily fetches the Firebase Web configuration from the backend (`/api/auth/config`)
+   * ONLY when the user explicitly initiates Guest (Anonymous) or Google Sign-In.
+   */
+  private async ensureFirebaseInitialized(): Promise<Auth> {
+    if (this.firebaseAuth) {
+      return this.firebaseAuth;
+    }
+    if (this.initPromise) {
+      return this.initPromise;
+    }
+
+    this.initPromise = (async () => {
+      const baseUrl = this.runtimeConfig.serverEndpoint() || window.location.origin;
+      let res: Response;
+      try {
+        res = await fetch(`${baseUrl}/api/auth/config`, { cache: 'no-store' });
+      } catch {
+        this.initPromise = null;
+        throw new Error(
+          'Cannot reach the game server. Verify the server is online before signing in.'
+        );
+      }
+
+      if (!res.ok) {
+        this.initPromise = null;
+        throw new Error('Game server rejected authentication bootstrap request.');
+      }
+
+      const data = (await res.json()) as {
+        googleAuthEnabled: boolean;
+        firebase: { apiKey: string; authDomain: string; projectId: string } | null;
+      };
+
+      if (!data.firebase?.apiKey || !data.firebase?.projectId) {
+        this.initPromise = null;
+        throw new Error('Online sign-in is unavailable. Check the backend Firebase configuration.');
+      }
+
+      this.firebaseApp = initializeApp({
+        apiKey: data.firebase.apiKey,
+        authDomain: data.firebase.authDomain || `${data.firebase.projectId}.firebaseapp.com`,
+        projectId: data.firebase.projectId,
+      });
+      this.firebaseAuth = getAuth(this.firebaseApp);
+
+      onIdTokenChanged(this.firebaseAuth, async (user) => {
+        if (user) {
+          try {
+            const token = await user.getIdToken();
+            const scoped = await this.resolveScopedSession(
+              token,
+              user.displayName || `Guest ${user.uid.slice(0, 4)}`,
+              user.isAnonymous
+            );
+            this._currentUser.set(scoped);
+          } catch {
+            // Handled by explicit sign-in methods
+          }
+        } else {
+          this._currentUser.set(null);
+        }
+      });
+
+      return this.firebaseAuth;
+    })();
+
+    return this.initPromise;
+  }
+
+  /**
+   * Exchanges a Firebase ID token with our backend (`/api/auth/session`) to obtain
+   * the opaque server-scoped player ID (`plr_...`) so raw Firebase UIDs are never exposed.
+   */
+  private async resolveScopedSession(
+    idToken: string,
+    fallbackName: string,
+    isGuest: boolean
+  ): Promise<AuthUser> {
+    const baseUrl = this.runtimeConfig.serverEndpoint() || window.location.origin;
+    const res = await fetch(`${baseUrl}/api/auth/session`, {
+      headers: {
+        Authorization: `Bearer ${idToken}`,
+      },
+    });
+    if (!res.ok) {
+      throw new Error('Server failed to verify Firebase authentication token.');
+    }
+    const sessionData = (await res.json()) as {
+      uid: string;
+      displayName: string;
+      isGuest: boolean;
+    };
+    return {
+      uid: sessionData.uid,
+      displayName: fallbackName || sessionData.displayName,
+      email: null,
+      isGuest: sessionData.isGuest ?? isGuest,
+      token: idToken,
+    };
+  }
+
+  /**
+   * Signs in anonymously using Firebase Anonymous Auth (`signInAnonymously`).
+   */
   public async continueAsGuest(nickname: string): Promise<AuthUser> {
     this._isLoading.set(true);
     this._authError.set(null);
-    const cleanName = nickname.trim() || `Guest ${Math.floor(1000 + Math.random() * 9000)}`;
+    const cleanName =
+      nickname.trim().slice(0, 24) || `Guest ${Math.floor(1000 + Math.random() * 9000)}`;
 
     try {
-      if (this.firebaseAuth) {
-        const cred = await signInAnonymously(this.firebaseAuth);
-        await updateProfile(cred.user, { displayName: cleanName });
-        const token = await cred.user.getIdToken(true);
-        const authUser: AuthUser = {
-          uid: cred.user.uid,
-          displayName: cleanName,
-          email: null,
-          isGuest: true,
-          token,
-        };
-        this._currentUser.set(authUser);
-        return authUser;
-      }
-
-      throw new Error('Online sign-in is unavailable. Check the Firebase configuration.');
+      const auth = await this.ensureFirebaseInitialized();
+      const cred = await signInAnonymously(auth);
+      await updateProfile(cred.user, { displayName: cleanName });
+      const token = await cred.user.getIdToken(true);
+      const scopedUser = await this.resolveScopedSession(token, cleanName, true);
+      this._currentUser.set(scopedUser);
+      return scopedUser;
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Failed to sign in as guest';
       this._authError.set(msg);
@@ -105,7 +176,7 @@ export class AuthService {
   }
 
   /**
-   * Signs in with Google or links an existing anonymous guest account via linkWithPopup
+   * Signs in with Google or links an existing Firebase anonymous guest account via `linkWithPopup`
    * so guests never lose their current UID or session progress.
    */
   public async signInOrLinkWithGoogle(preferredDisplayName?: string): Promise<AuthUser> {
@@ -113,29 +184,23 @@ export class AuthService {
     this._authError.set(null);
 
     try {
-      if (this.firebaseAuth) {
-        const provider = new GoogleAuthProvider();
-        const currentFbUser = this.firebaseAuth.currentUser;
-        let userCred;
-        if (currentFbUser && currentFbUser.isAnonymous) {
-          userCred = await linkWithPopup(currentFbUser, provider);
-        } else {
-          userCred = await signInWithPopup(this.firebaseAuth, provider);
-        }
-        const token = await userCred.user.getIdToken(true);
-        const authUser: AuthUser = {
-          uid: userCred.user.uid,
-          displayName:
-            userCred.user.displayName || preferredDisplayName || 'Google Tabletop Player',
-          email: userCred.user.email,
-          isGuest: false,
-          token,
-        };
-        this._currentUser.set(authUser);
-        return authUser;
+      const auth = await this.ensureFirebaseInitialized();
+      const provider = new GoogleAuthProvider();
+      const currentFbUser = auth.currentUser;
+      let userCred;
+      if (currentFbUser && currentFbUser.isAnonymous) {
+        userCred = await linkWithPopup(currentFbUser, provider);
+      } else {
+        userCred = await signInWithPopup(auth, provider);
       }
 
-      throw new Error('Online sign-in is unavailable. Check the Firebase configuration.');
+      const token = await userCred.user.getIdToken(true);
+      const displayName =
+        userCred.user.displayName || preferredDisplayName?.trim() || 'Google Tabletop Player';
+
+      const scopedUser = await this.resolveScopedSession(token, displayName, false);
+      this._currentUser.set(scopedUser);
+      return scopedUser;
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Google authentication failed';
       this._authError.set(msg);
@@ -170,8 +235,12 @@ export class AuthService {
   }
 
   public async getIdToken(): Promise<string> {
-    const user = this.firebaseAuth?.currentUser;
-    if (!user) throw new Error('Sign in to play online.');
-    return user.getIdToken();
+    const fbUser = this.firebaseAuth?.currentUser;
+    if (!fbUser) {
+      throw new Error('Sign in to play online.');
+    }
+    return fbUser.getIdToken();
   }
 }
+
+

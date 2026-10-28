@@ -18,15 +18,18 @@ services:
     expose:
       - "3000"
     ports:
-      - "3000:3000" # Bound to localhost for local WSL2/Windows testing
+      - "127.0.0.1:3000:3000" # Bound strictly to localhost; external traffic enters only via Cloudflare Tunnel
     environment:
       - NODE_ENV=production
       - PORT=3000
       - DATABASE_URL=postgresql://${POSTGRES_USER:-flip7}:${POSTGRES_PASSWORD:-flip7secret}@db:5432/${POSTGRES_DB:-flip7db}
-      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:4200,https://your-github-username.github.io}
-      - FIREBASE_PROJECT_ID=${FIREBASE_PROJECT_ID}
-      - FIREBASE_CLIENT_EMAIL=${FIREBASE_CLIENT_EMAIL}
-      - FIREBASE_PRIVATE_KEY=${FIREBASE_PRIVATE_KEY}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:4200,https://harshsahu23.github.io}
+      - PUBLIC_ID_SALT=${PUBLIC_ID_SALT:-}
+      - FIREBASE_PROJECT_ID=${FIREBASE_PROJECT_ID:-}
+      - FIREBASE_CLIENT_EMAIL=${FIREBASE_CLIENT_EMAIL:-}
+      - FIREBASE_PRIVATE_KEY=${FIREBASE_PRIVATE_KEY:-}
+      - FIREBASE_API_KEY=${FIREBASE_API_KEY:-}
+      - FIREBASE_AUTH_DOMAIN=${FIREBASE_AUTH_DOMAIN:-}
       - MAX_ACTIVE_ROOMS=100
     depends_on:
       db:

@@ -1,4 +1,5 @@
 // /server/src/auth/firebase-auth.ts
+import crypto from 'node:crypto';
 import { initializeApp, cert, getApps } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { Socket } from 'socket.io';
@@ -11,7 +12,53 @@ export interface AuthenticatedIdentity {
   isGuest: boolean;
 }
 
+export interface PublicFirebaseWebConfig {
+  apiKey: string;
+  authDomain: string;
+  projectId: string;
+}
+
 let firebaseInitialized = false;
+
+function getPublicIdSalt(): string {
+  return (
+    process.env['PUBLIC_ID_SALT'] ||
+    process.env['FIREBASE_PROJECT_ID'] ||
+    'flip7-default-id-salt'
+  );
+}
+
+/**
+ * Maps a raw Firebase localId / UID into a deterministic, non-reversible
+ * opaque player ID (`plr_<20-hex>`) so raw Firebase UIDs are never exposed
+ * to other players in WebSocket payloads or REST match history responses.
+ */
+export function toPublicPlayerId(rawUid: string): string {
+  if (rawUid.startsWith('plr_')) {
+    return rawUid;
+  }
+  const digest = crypto
+    .createHmac('sha256', getPublicIdSalt())
+    .update(rawUid)
+    .digest('hex')
+    .slice(0, 20);
+  return `plr_${digest}`;
+}
+
+/**
+ * Returns the Firebase Web config from server environment variables
+ * so the frontend only fetches it from the backend when signing in.
+ */
+export function getPublicFirebaseWebConfig(): PublicFirebaseWebConfig | null {
+  const apiKey = process.env['FIREBASE_API_KEY']?.trim();
+  const projectId = process.env['FIREBASE_PROJECT_ID']?.trim();
+  if (!apiKey || !projectId) {
+    return null;
+  }
+  const authDomain =
+    process.env['FIREBASE_AUTH_DOMAIN']?.trim() || `${projectId}.firebaseapp.com`;
+  return { apiKey, authDomain, projectId };
+}
 
 export function initFirebaseAdmin(): void {
   if (firebaseInitialized) return;
@@ -39,36 +86,33 @@ export function initFirebaseAdmin(): void {
 }
 
 /**
- * Requires a verified Firebase ID token for every online identity.
+ * Requires a verified Firebase ID token (Anonymous or Google) for every online identity.
  */
 export async function verifyAuthToken(
   token: string | undefined,
   fallbackMeta?: { displayName?: string; isGuest?: boolean; uid?: string; email?: string | null }
 ): Promise<AuthenticatedIdentity> {
-  initFirebaseAdmin();
-
   if (!token) throw new Error('AUTHENTICATION_REQUIRED');
+
+  initFirebaseAdmin();
   if (!firebaseInitialized) throw new Error('AUTHENTICATION_UNAVAILABLE');
 
-  if (token && firebaseInitialized) {
-    try {
-      const decoded = await getAuth().verifyIdToken(token);
-      const isGuest = decoded.firebase?.sign_in_provider === 'anonymous';
-      return {
-        userId: decoded.uid,
-        displayName:
-          decoded['name'] ||
-          fallbackMeta?.displayName ||
-          (isGuest ? `Guest ${decoded.uid.slice(0, 4)}` : 'Player'),
-        email: decoded.email || null,
-        isGuest,
-      };
-    } catch {
-      throw new Error('INVALID_FIREBASE_TOKEN');
-    }
+  try {
+    const decoded = await getAuth().verifyIdToken(token);
+    const isGuest = decoded.firebase?.sign_in_provider === 'anonymous';
+    const scopedUserId = toPublicPlayerId(decoded.uid);
+    return {
+      userId: scopedUserId,
+      displayName:
+        decoded['name'] ||
+        fallbackMeta?.displayName ||
+        (isGuest ? `Guest ${scopedUserId.slice(4, 8)}` : 'Player'),
+      email: decoded.email || null,
+      isGuest,
+    };
+  } catch {
+    throw new Error('INVALID_FIREBASE_TOKEN');
   }
-
-  throw new Error('AUTHENTICATION_REQUIRED');
 }
 
 /**
@@ -116,3 +160,5 @@ export async function expressAuthMiddleware(
     res.status(401).json({ error: 'Unauthorized' });
   }
 }
+
+

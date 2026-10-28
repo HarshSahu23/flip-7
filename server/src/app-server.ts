@@ -11,6 +11,7 @@ import {
 import {
   AuthenticatedIdentity,
   expressAuthMiddleware,
+  getPublicFirebaseWebConfig,
   socketAuthMiddleware,
 } from './auth/firebase-auth.js';
 import {
@@ -20,7 +21,11 @@ import {
   RoomActionSchema,
   TargetActionSchema,
 } from './validation/schemas.js';
-import { SocketRateLimiter } from './security/rate-limiter.js';
+import {
+  HttpIpRateLimiter,
+  SocketConnectionLimiter,
+  SocketRateLimiter,
+} from './security/rate-limiter.js';
 import { RoomManager } from './rooms/room-manager.js';
 import { MatchmakingQueueManager } from './matchmaking/queue-manager.js';
 import { PostgresRepository } from './db/repository.js';
@@ -45,12 +50,23 @@ export function attachRealtimeGameServer(
     ? allowedOriginsEnv.split(',').map((o) => o.trim())
     : true;
 
+  const apiRateLimiter = new HttpIpRateLimiter(60, 60_000);
+  const authRateLimiter = new HttpIpRateLimiter(20, 60_000);
+
+  app.use('/api', (_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    next();
+  });
   app.use('/api', cors({ origin: allowedOrigins, credentials: true }));
-  app.use('/api', express.json());
+  app.use('/api', express.json({ limit: '16kb' }));
+  app.use('/api', apiRateLimiter.middleware);
 
   const repository = new PostgresRepository();
   const roomManager = new RoomManager(Number(process.env['MAX_ACTIVE_ROOMS'] || 100));
   const rateLimiter = new SocketRateLimiter();
+  const connectionLimiter = new SocketConnectionLimiter(25, 12);
 
   const io = new SocketIOServer<ClientToServerEvents, ServerToClientEvents>(httpServer, {
     cors: {
@@ -59,6 +75,7 @@ export function attachRealtimeGameServer(
       credentials: true,
     },
     path: '/socket.io',
+    maxHttpBufferSize: 16 * 1024, // 16KB max packet size to prevent memory DoS
   });
 
   const queueManager = new MatchmakingQueueManager(io, roomManager);
@@ -72,7 +89,30 @@ export function attachRealtimeGameServer(
     });
   });
 
-  // REST API: Authenticated User Lifetime Stats & Past Matches
+  // REST API: On-Demand Firebase Web Bootstrap (Fetched only when user clicks Guest or Google Sign-In)
+  app.get('/api/auth/config', authRateLimiter.middleware, (_req, res) => {
+    const firebase = getPublicFirebaseWebConfig();
+    res.json({
+      googleAuthEnabled: firebase !== null,
+      firebase,
+    });
+  });
+
+  // REST API: Resolve Scoped Player Identity for Verified Token (Prevents leaking raw Firebase localId)
+  app.get('/api/auth/session', authRateLimiter.middleware, expressAuthMiddleware, (req, res) => {
+    const user = (req as Request & { user?: AuthenticatedIdentity }).user;
+    if (!user) {
+      res.status(401).json({ error: 'Unauthorized' });
+      return;
+    }
+    res.json({
+      uid: user.userId,
+      displayName: user.displayName,
+      isGuest: user.isGuest,
+    });
+  });
+
+  // REST API: Authenticated User Lifetime Stats & Past Matches (PII-sanitized)
   app.get('/api/players/me/history', expressAuthMiddleware, async (req, res) => {
     const user = (req as Request & { user?: AuthenticatedIdentity }).user;
     if (!user) {
@@ -82,12 +122,23 @@ export function attachRealtimeGameServer(
     const history = await repository.getPlayerHistory(
       user.userId,
       user.displayName,
-      user.email
+      null // Never echo raw email back over the wire
     );
+    if (history.profile) {
+      history.profile.email = null;
+    }
     res.json(history);
   });
 
-  // Socket.io Authentication Middleware
+  // Socket.io Connection DoS Guard + Authentication Middleware
+  io.use((socket, next) => {
+    const check = connectionLimiter.checkHandshake(socket);
+    if (!check.allowed) {
+      next(new Error(check.reason || 'RATE_LIMITED'));
+      return;
+    }
+    next();
+  });
   io.use(socketAuthMiddleware);
 
   const checkAndPersistGameOver = (room: GameRoom, state: PublicRoomState): void => {
@@ -386,6 +437,7 @@ export function attachRealtimeGameServer(
     });
 
     socket.on('disconnect', () => {
+      connectionLimiter.releaseSocket(socket);
       rateLimiter.removeSocket(socket.id);
       queueManager.handleSocketDisconnect(socket.id, userId);
 

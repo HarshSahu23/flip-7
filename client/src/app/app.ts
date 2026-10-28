@@ -194,7 +194,10 @@ export class App implements OnInit {
           ],
           targetScore: 200,
         });
-      } else if (params.get('room') || params.get('server')) {
+      } else if (
+        params.get('room') ||
+        (params.get('server') && this.runtimeConfig.allowServerUrlOverride())
+      ) {
         // Deep-link invite to Online Mode
         this.openOnlineMode();
       }

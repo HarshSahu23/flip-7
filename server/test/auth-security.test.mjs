@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { verifyAuthToken } from '../dist/auth/firebase-auth.js';
+import {
+  verifyAuthToken,
+  toPublicPlayerId,
+} from '../dist/auth/firebase-auth.js';
 
 // The server must never accept an unverified identity, even when Firebase is unavailable.
 test('rejects client-supplied identity without a token', async () => {
@@ -22,3 +25,13 @@ test('rejects a fabricated local token without Firebase credentials', async () =
     }
   }
 });
+
+test('hashes raw Firebase UIDs into deterministic opaque plr_ IDs', () => {
+  const rawUid = 'zO45QXD4suMfxui41krVwQDmt1S2';
+  const publicId = toPublicPlayerId(rawUid);
+  assert.ok(publicId.startsWith('plr_'));
+  assert.notEqual(publicId, rawUid);
+  assert.equal(toPublicPlayerId(rawUid), publicId);
+});
+
+

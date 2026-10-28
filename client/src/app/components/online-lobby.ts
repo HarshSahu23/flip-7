@@ -86,22 +86,24 @@ import { QueueWaitingCard } from './queue-waiting-card';
               </button>
             }
 
-            <!-- Server Endpoint Override (Quick Tunnel) Button -->
-            <button
-              type="button"
-              (click)="showEndpointConfig.set(!showEndpointConfig())"
-              class="p-2 rounded-lg border text-xs transition cursor-pointer flex items-center gap-1"
-              [class]="showEndpointConfig() ? 'bg-[#1e1b18] text-white border-[#1e1b18]' : 'bg-[#faf2ed] hover:bg-[#eee7e1] border-[#e2bfb9] text-[#5a413d]'"
-              title="Server Endpoint Override (Cloudflare Quick Tunnel URL)"
-              aria-label="Server Endpoint Override"
-            >
-              <mat-icon class="text-base">dns</mat-icon>
-            </button>
+            @if (runtimeConfig.allowServerUrlOverride()) {
+              <!-- Server Endpoint Override (Quick Tunnel) Button -->
+              <button
+                type="button"
+                (click)="showEndpointConfig.set(!showEndpointConfig())"
+                class="p-2 rounded-lg border text-xs transition cursor-pointer flex items-center gap-1"
+                [class]="showEndpointConfig() ? 'bg-[#1e1b18] text-white border-[#1e1b18]' : 'bg-[#faf2ed] hover:bg-[#eee7e1] border-[#e2bfb9] text-[#5a413d]'"
+                title="Server Endpoint Override (Cloudflare Quick Tunnel URL)"
+                aria-label="Server Endpoint Override"
+              >
+                <mat-icon class="text-base">dns</mat-icon>
+              </button>
+            }
           </div>
         </div>
 
-        <!-- Server Endpoint Override Collapsible Bar (Dynamic Cloudflare Quick Tunnel Support) -->
-        @if (showEndpointConfig()) {
+        <!-- Server Endpoint Override Collapsible Bar (Only available when feature flag is enabled) -->
+        @if (runtimeConfig.allowServerUrlOverride() && showEndpointConfig()) {
           <div class="bg-[#fffdf8] border border-[#e2bfb9] rounded-2xl p-4 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
             <div class="space-y-0.5">
               <div class="text-xs font-display font-bold text-[#1e1b18] flex items-center gap-1.5">
@@ -111,6 +113,11 @@ import { QueueWaitingCard } from './queue-waiting-card';
               <p class="text-[11px] text-[#5a413d]">
                 Active Socket.io Backend: <strong class="font-stamp text-[#1e1b18]">{{ runtimeConfig.serverEndpoint() }}</strong>
               </p>
+              @if (endpointValidationError(); as epErr) {
+                <p class="text-[11px] font-stamp font-bold text-[#ba1a1a]">
+                  {{ epErr }}
+                </p>
+              }
             </div>
             <div class="flex items-center gap-2">
               <input
@@ -459,6 +466,7 @@ export class OnlineLobby implements OnInit {
   openLifetimeStats = output<void>();
 
   showEndpointConfig = signal<boolean>(false);
+  endpointValidationError = signal<string | null>(null);
   copiedInvite = signal<boolean>(false);
 
   selectedTargetPoints = signal<number>(200);
@@ -551,7 +559,14 @@ export class OnlineLobby implements OnInit {
   }
 
   saveEndpointOverride(): void {
-    this.runtimeConfig.setServerEndpoint(this.endpointControl.value);
+    this.endpointValidationError.set(null);
+    const ok = this.runtimeConfig.setServerEndpoint(this.endpointControl.value);
+    if (!ok) {
+      this.endpointValidationError.set(
+        'Invalid URL. Must use https:// (or http://localhost for local testing).'
+      );
+      return;
+    }
     this.onlineSession.disconnectSocketOnly();
     if (this.authService.isAuthenticated()) {
       this.onlineSession.connect();
@@ -560,6 +575,7 @@ export class OnlineLobby implements OnInit {
   }
 
   resetEndpointOverride(): void {
+    this.endpointValidationError.set(null);
     this.runtimeConfig.setServerEndpoint('');
     this.endpointControl.setValue(this.runtimeConfig.serverEndpoint());
     this.onlineSession.disconnectSocketOnly();
