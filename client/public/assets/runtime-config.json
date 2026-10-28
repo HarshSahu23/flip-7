@@ -1,8 +1,8 @@
 {
-  "serverUrl": "",
+  "serverUrl": "https://realtor-salon-love-design.trycloudflare.com",
   "firebase": {
-    "apiKey": "",
-    "authDomain": "",
-    "projectId": ""
+    "apiKey": "AIzaSyC6NUE-nrFDE8GEjjgcxgkqIqS7kFeEFDY",
+    "authDomain": "flip-7-2abd9.firebaseapp.com",
+    "projectId": "flip-7-2abd9"
   }
 }
