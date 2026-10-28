@@ -150,7 +150,7 @@ export class GameRoom {
     if (!this.engine.canActivePlayerBank()) {
       return {
         ok: false,
-        error: 'You must have at least 1 card in front of you during normal turns to bank.',
+        error: 'You cannot bank at this point in the round.',
         state: current,
       };
     }

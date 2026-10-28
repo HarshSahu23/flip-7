@@ -280,7 +280,7 @@
             type="button"
             (click)="onStay()"
             [disabled]="!canStay()"
-            [title]="!canStay() ? 'Must be your turn during normal play with at least 1 card to Bank' : 'Bank current round points'"
+            [title]="!canStay() ? 'Wait for your turn to bank' : 'Bank current round points'"
             class="relative w-full py-3.5 px-5 rounded-xl bg-[#2a9d8f] hover:bg-[#238579] text-white font-display font-black text-sm tracking-wider uppercase flex items-center justify-between shadow-[0_5px_0_rgba(23,93,84,1),0_10px_16px_rgba(42,157,143,0.25)] hover:brightness-105 active:translate-y-1 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none whitespace-nowrap"
           >
             <div class="flex items-center gap-2">
@@ -297,8 +297,6 @@
               <span>Waiting for {{ activePlayer()?.displayName }}...</span>
             } @else if (state.status === 'DEALING') {
               <span>Stage 1: Initial clockwise deal</span>
-            } @else if (!canStay() && activePlayer()?.roundCards?.length === 0) {
-              <span class="text-[#ae291b] font-bold">Must flip card (0 cards held)</span>
             } @else {
               <span>{{ isOnlineMode() ? 'Your turn to act' : 'Pass-and-play turn' }}</span>
             }

@@ -119,7 +119,7 @@ export class App implements OnInit {
     const ap = this.activePlayer();
     if (!s || !ap) return false;
     if (this.isFlippingCard()) return false;
-    if (s.status !== 'DEALING' && s.status !== 'IN_PROGRESS') return false;
+    if (s.status !== 'IN_PROGRESS') return false;
     if (s.pendingInterrupt) return false;
     return this.isMyTurn() && ap.status === 'ACTIVE';
   });
@@ -131,7 +131,7 @@ export class App implements OnInit {
     if (this.isFlippingCard()) return false;
     if (s.status !== 'IN_PROGRESS') return false;
     if (s.flipThreeActive || s.pendingInterrupt) return false;
-    return this.isMyTurn() && ap.status === 'ACTIVE' && ap.roundCards.length > 0;
+    return this.isMyTurn() && ap.status === 'ACTIVE';
   });
 
   playerGridClass = computed(() => {

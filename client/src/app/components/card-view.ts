@@ -14,6 +14,7 @@ const PNG_AVAILABLE_KEYS = new Set<string>([
   'NUM_7',
   'NUM_8',
   'NUM_9',
+  'NUM_10',
   'NUM_11',
   'NUM_12',
   'ACT_SECOND_CHANCE',
@@ -21,7 +22,10 @@ const PNG_AVAILABLE_KEYS = new Set<string>([
   'ACT_FLIP_THREE',
   'MOD_PLUS_2',
   'MOD_PLUS_4',
+  'MOD_PLUS_6',
+  'MOD_PLUS_8',
   'MOD_PLUS_10',
+  'MOD_X2',
 ]);
 
 @Component({
@@ -34,19 +38,19 @@ const PNG_AVAILABLE_KEYS = new Set<string>([
         class="relative select-none rounded-xl transition-all duration-200 overflow-hidden shrink-0 group bg-[#fffdf8]"
         [class]="containerClasses()"
       >
-        @if (imageSrc() && !imgFailed(); as src) {
+        @if (imageSrc() && failedSrc() !== imageSrc()) {
           <img
-            [src]="src"
+            [src]="imageSrc()"
             [alt]="cardAlt()"
             referrerpolicy="no-referrer"
-            (error)="imgFailed.set(true)"
+            (error)="failedSrc.set(imageSrc())"
             class="w-full h-full object-cover rounded-xl transition-transform duration-200 group-hover:scale-[1.02]"
             [class.grayscale]="isBusted()"
             [class.opacity-40]="isBusted()"
             loading="eager"
           />
         } @else if (card(); as c) {
-          <!-- Bespoke Atelier Risograph Vector Card Face (for NUM_10, +6, +8, x2 or fallback) -->
+          <!-- Fallback face if an image is unavailable -->
           <div
             class="w-full h-full flex flex-col justify-between p-2 rounded-xl select-none"
             [class]="vectorCardBg(c)"
@@ -116,7 +120,7 @@ export class CardView {
   isBusted = input<boolean>(false);
   isBack = input<boolean>(false);
 
-  imgFailed = signal(false);
+  failedSrc = signal('');
 
   imageSrc = computed(() => {
     if (this.isBack()) {
@@ -142,7 +146,10 @@ export class CardView {
     if (c.category === 'MODIFIER') {
       if (c.modifierType === '+2') return 'cards/mod_plus_2.png';
       if (c.modifierType === '+4') return 'cards/mod_plus_4.png';
+      if (c.modifierType === '+6') return 'cards/mod_plus_6.png';
+      if (c.modifierType === '+8') return 'cards/mod_plus_8.png';
       if (c.modifierType === '+10') return 'cards/mod_plus_10.png';
+      if (c.modifierType === 'x2') return 'cards/mod_times_2.png';
     }
 
     return '';

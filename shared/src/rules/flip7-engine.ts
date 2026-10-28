@@ -685,7 +685,7 @@ export class Flip7GameEngine {
       this.state.dealerIndex = (this.state.dealerIndex + 1) % this.state.players.length;
     } else {
       this.state.roundNumber = 1;
-      this.state.dealerIndex = 0;
+      this.state.dealerIndex = this.randomIndexFn(this.state.players.length);
     }
 
     if (this.state.drawPile.length === 0) {
@@ -710,12 +710,12 @@ export class Flip7GameEngine {
     const count = this.state.players.length;
     const queue: string[] = [];
     for (let i = 0; i < count; i++) {
-      const idx = (this.state.dealerIndex + i) % count;
+      const idx = (this.state.dealerIndex + 1 + i) % count;
       queue.push(this.state.players[idx].id);
     }
 
     this.state.initialDealQueue = queue;
-    this.state.activePlayerIndex = this.state.dealerIndex;
+    this.state.activePlayerIndex = (this.state.dealerIndex + 1) % count;
     this.state.activeCard = null;
     this.state.pendingInterrupt = null;
     this.state.resumeContext = null;
@@ -729,6 +729,7 @@ export class Flip7GameEngine {
       actorId: dealer.id,
     });
 
+    this.advanceInitialDealQueue();
     return this.getPublicState();
   }
 
@@ -739,11 +740,11 @@ export class Flip7GameEngine {
 
     const player = this.state.players[this.state.activePlayerIndex];
     if (!player || player.status !== 'ACTIVE') return false;
-    return player.roundCards.length > 0;
+    return true;
   }
 
   public canActivePlayerHit(): boolean {
-    if (this.state.status !== 'DEALING' && this.state.status !== 'IN_PROGRESS') {
+    if (this.state.status !== 'IN_PROGRESS') {
       return false;
     }
     if (this.state.pendingInterrupt) return false;
@@ -826,7 +827,6 @@ export class Flip7GameEngine {
 
     if (!targetPlayer || targetPlayer.status !== 'ACTIVE') {
       this.state.initialDealQueue.shift();
-      this.advanceInitialDealQueue();
       return;
     }
 
@@ -838,9 +838,38 @@ export class Flip7GameEngine {
       return;
     }
 
+    if (drawnCard.category === 'NUMBER' && targetPlayer.numberCards.some(c => c.numberValue === drawnCard.numberValue)) {
+      if (targetPlayer.hasSecondChance) {
+        const shield = targetPlayer.roundCards.find(c => c.actionType === 'SECOND_CHANCE');
+        targetPlayer.roundCards = targetPlayer.roundCards.filter(c => c.actionType !== 'SECOND_CHANCE');
+        targetPlayer.hasSecondChance = false;
+        this.state.discardPile.push(drawnCard);
+        if (shield) this.state.discardPile.push(shield);
+      } else {
+        targetPlayer.roundCards.push(drawnCard);
+        targetPlayer.status = 'BUSTED';
+      }
+      this.syncPlayerCardBuckets(targetPlayer);
+      this.state.initialDealQueue.shift();
+      this.appendFeed({
+        type: targetPlayer.status === 'BUSTED' ? 'BUST' : 'ACTION_TRIGGER',
+        message: targetPlayer.status === 'BUSTED'
+          ? `${targetPlayer.displayName} busted on duplicate ${drawnCard.label} during the initial deal.`
+          : `${targetPlayer.displayName}'s Second Chance saved them from duplicate ${drawnCard.label}.`,
+        actorId: targetPlayer.id,
+        card: drawnCard,
+      });
+      return;
+    }
+
     targetPlayer.roundCards.push(drawnCard);
     this.syncPlayerCardBuckets(targetPlayer);
     this.state.initialDealQueue.shift();
+
+    if (checkFlipSevenCondition(targetPlayer.roundCards)) {
+      this.triggerFlipSevenJackpot(targetPlayer, targetIdx, drawnCard);
+      return;
+    }
 
     this.appendFeed({
       type: 'DEAL',
@@ -849,7 +878,6 @@ export class Flip7GameEngine {
       card: drawnCard,
     });
 
-    this.advanceInitialDealQueue();
   }
 
   private advanceInitialDealQueue(): void {
@@ -859,7 +887,9 @@ export class Flip7GameEngine {
       if (nextIdx !== -1 && this.state.players[nextIdx].status === 'ACTIVE') {
         this.state.activePlayerIndex = nextIdx;
         this.state.status = 'DEALING';
-        return;
+        this.executeInitialDealStep();
+        if (this.state.status !== 'DEALING') return;
+        continue;
       }
       this.state.initialDealQueue.shift();
     }
@@ -1040,7 +1070,6 @@ export class Flip7GameEngine {
 
         if (isInitialDeal) {
           this.state.initialDealQueue = resumeContext.initialDealQueue;
-          this.advanceInitialDealQueue();
         } else {
           this.advanceToNextActivePlayer(playerIdx);
         }
@@ -1062,7 +1091,6 @@ export class Flip7GameEngine {
 
           if (isInitialDeal) {
             this.state.initialDealQueue = resumeContext.initialDealQueue;
-            this.advanceInitialDealQueue();
           } else {
             this.advanceToNextActivePlayer(playerIdx);
           }
@@ -1214,6 +1242,11 @@ export class Flip7GameEngine {
         card: interrupt.actionCard,
       });
 
+      if (fallbackContext.stage === 'DEALING') {
+        while (this.state.flipThreeQueue && this.state.status === 'IN_PROGRESS') {
+          this.executeFlipThreeStep();
+        }
+      }
       return this.getPublicState();
     }
 
