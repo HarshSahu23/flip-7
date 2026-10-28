@@ -563,7 +563,7 @@ export class OnlineLobby implements OnInit {
     const ok = this.runtimeConfig.setServerEndpoint(this.endpointControl.value);
     if (!ok) {
       this.endpointValidationError.set(
-        'Invalid URL. Must use https:// (or http://localhost for local testing).'
+        'This server is not in the configured trusted server list.'
       );
       return;
     }

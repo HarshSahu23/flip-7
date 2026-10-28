@@ -3,6 +3,7 @@ import { Injectable, signal } from '@angular/core';
 
 export interface RuntimeConfig {
   serverUrl: string;
+  trustedServerUrls?: string[];
   allowServerUrlOverride?: boolean;
   features?: {
     allowServerUrlOverride?: boolean;
@@ -11,10 +12,24 @@ export interface RuntimeConfig {
 
 const STORAGE_SERVER_URL_KEY = 'flip7_server_endpoint_override';
 
+/** Only accept complete origins, never credentials, paths, queries or fragments. */
+export function normalizeServerOrigin(rawUrl: string): string | null {
+  try {
+    const url = new URL(rawUrl.trim());
+    if (url.username || url.password || url.pathname !== '/' || url.search || url.hash) return null;
+    if (url.protocol === 'https:' ||
+        (url.protocol === 'http:' && (url.hostname === 'localhost' || url.hostname === '127.0.0.1'))) {
+      return url.origin;
+    }
+  } catch { /* Invalid URL. */ }
+  return null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class RuntimeConfigService {
   private readonly _serverEndpoint = signal<string>('');
   private defaultServerEndpoint = '';
+  private readonly trustedOrigins = new Set<string>();
   private readonly _inviteRoomCode = signal<string | null>(null);
   private readonly _allowServerUrlOverride = signal<boolean>(false);
 
@@ -23,22 +38,11 @@ export class RuntimeConfigService {
   public readonly allowServerUrlOverride = this._allowServerUrlOverride.asReadonly();
 
   /**
-   * Validates that an endpoint URL uses HTTPS, or HTTP strictly on localhost/127.0.0.1.
+   * Only explicitly configured servers may receive authentication tokens.
    */
   public isAllowedEndpointUrl(rawUrl: string): boolean {
-    try {
-      const parsed = new URL(rawUrl.trim());
-      if (parsed.protocol === 'https:') return true;
-      if (
-        parsed.protocol === 'http:' &&
-        (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
-      ) {
-        return true;
-      }
-      return false;
-    } catch {
-      return false;
-    }
+    const origin = normalizeServerOrigin(rawUrl);
+    return origin !== null && this.trustedOrigins.has(origin);
   }
 
   public async loadConfig(): Promise<void> {
@@ -63,9 +67,16 @@ export class RuntimeConfigService {
         featureFlagEnabled = Boolean(
           data.features?.allowServerUrlOverride ?? data.allowServerUrlOverride ?? false
         );
-        const candidate = data.serverUrl?.trim().replace(/\/+$/, '') || '';
-        if (candidate && this.isAllowedEndpointUrl(candidate)) {
+        const candidate = typeof data.serverUrl === 'string' ? normalizeServerOrigin(data.serverUrl) : null;
+        if (candidate) {
           this.defaultServerEndpoint = candidate;
+          this.trustedOrigins.add(candidate);
+        }
+        if (Array.isArray(data.trustedServerUrls)) {
+          for (const value of data.trustedServerUrls) {
+            const origin = typeof value === 'string' ? normalizeServerOrigin(value) : null;
+            if (origin) this.trustedOrigins.add(origin);
+          }
         }
       }
     } catch {
@@ -77,13 +88,13 @@ export class RuntimeConfigService {
     // 2. Only honor ?server= query parameter or localStorage override if the feature flag is enabled
     if (featureFlagEnabled) {
       if (serverParam && this.isAllowedEndpointUrl(serverParam)) {
-        const normalized = serverParam.replace(/\/+$/, '');
+        const normalized = normalizeServerOrigin(serverParam)!;
         localStorage.setItem(STORAGE_SERVER_URL_KEY, normalized);
         this._serverEndpoint.set(normalized);
       } else {
         const saved = localStorage.getItem(STORAGE_SERVER_URL_KEY);
         if (saved && this.isAllowedEndpointUrl(saved)) {
-          this._serverEndpoint.set(saved.replace(/\/+$/, ''));
+          this._serverEndpoint.set(normalizeServerOrigin(saved)!);
         }
       }
     } else {
@@ -108,8 +119,9 @@ export class RuntimeConfigService {
     if (!this.isAllowedEndpointUrl(trimmed)) {
       return false;
     }
-    localStorage.setItem(STORAGE_SERVER_URL_KEY, trimmed);
-    this._serverEndpoint.set(trimmed);
+    const origin = normalizeServerOrigin(trimmed)!;
+    localStorage.setItem(STORAGE_SERVER_URL_KEY, origin);
+    this._serverEndpoint.set(origin);
     return true;
   }
 

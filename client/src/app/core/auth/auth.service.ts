@@ -29,6 +29,7 @@ export class AuthService {
   private firebaseApp: FirebaseApp | null = null;
   private firebaseAuth: Auth | null = null;
   private initPromise: Promise<Auth> | null = null;
+  private authStateVersion = 0;
 
   private readonly _currentUser = signal<AuthUser | null>(null);
   private readonly _authError = signal<string | null>(null);
@@ -39,17 +40,15 @@ export class AuthService {
   public readonly isLoading = this._isLoading.asReadonly();
   public readonly isAuthenticated = computed(() => this._currentUser() !== null);
 
-  /**
-   * Kept as a no-op on initial page load so the Firebase API key is not fetched
-   * or exposed in network traces until the player actually signs in online.
-   */
   public init(): void {
-    // Lazy initialization happens inside ensureFirebaseInitialized() on sign-in.
+    if (typeof window === 'undefined') return;
+    // Initialize the listener so Firebase can restore a previous session.
+    // A later sign-in attempt can retry if the server is temporarily offline.
+    void this.ensureFirebaseInitialized().catch(() => {});
   }
 
   /**
-   * Lazily fetches the Firebase Web configuration from the backend (`/api/auth/config`)
-   * ONLY when the user explicitly initiates Guest (Anonymous) or Google Sign-In.
+   * Fetches the public Firebase Web configuration from the trusted backend.
    */
   private async ensureFirebaseInitialized(): Promise<Auth> {
     if (this.firebaseAuth) {
@@ -94,6 +93,7 @@ export class AuthService {
       this.firebaseAuth = getAuth(this.firebaseApp);
 
       onIdTokenChanged(this.firebaseAuth, async (user) => {
+        const version = ++this.authStateVersion;
         if (user) {
           try {
             const token = await user.getIdToken();
@@ -102,7 +102,7 @@ export class AuthService {
               user.displayName || `Guest ${user.uid.slice(0, 4)}`,
               user.isAnonymous
             );
-            this._currentUser.set(scoped);
+            if (version === this.authStateVersion) this._currentUser.set(scoped);
           } catch {
             // Handled by explicit sign-in methods
           }
@@ -114,7 +114,12 @@ export class AuthService {
       return this.firebaseAuth;
     })();
 
-    return this.initPromise;
+    try {
+      return await this.initPromise;
+    } catch (err) {
+      this.initPromise = null;
+      throw err;
+    }
   }
 
   /**
@@ -211,6 +216,7 @@ export class AuthService {
   }
 
   public async signOut(): Promise<void> {
+    this.authStateVersion++;
     if (this.firebaseAuth) {
       await fbSignOut(this.firebaseAuth);
     }

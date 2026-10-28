@@ -67,6 +67,7 @@ export function attachRealtimeGameServer(
   const roomManager = new RoomManager(Number(process.env['MAX_ACTIVE_ROOMS'] || 100));
   const rateLimiter = new SocketRateLimiter();
   const connectionLimiter = new SocketConnectionLimiter(25, 12);
+  const connectionReleases = new WeakMap<object, () => void>();
 
   const io = new SocketIOServer<ClientToServerEvents, ServerToClientEvents>(httpServer, {
     cors: {
@@ -137,9 +138,23 @@ export function attachRealtimeGameServer(
       next(new Error(check.reason || 'RATE_LIMITED'));
       return;
     }
+    // Middleware failures do not emit a Socket.IO disconnect event. The
+    // transport can also close while asynchronous authentication is pending.
+    const release = () => {
+      connectionLimiter.releaseSocket(socket);
+      socket.conn.off('close', release);
+      connectionReleases.delete(socket);
+    };
+    connectionReleases.set(socket, release);
+    socket.conn.once('close', release);
     next();
   });
-  io.use(socketAuthMiddleware);
+  io.use((socket, next) => {
+    void socketAuthMiddleware(socket, (err) => {
+      if (err) connectionReleases.get(socket)?.();
+      next(err);
+    });
+  });
 
   const checkAndPersistGameOver = (room: GameRoom, state: PublicRoomState): void => {
     if (state.status === 'GAME_OVER' && !room.isGameOverPersisted()) {
@@ -437,7 +452,7 @@ export function attachRealtimeGameServer(
     });
 
     socket.on('disconnect', () => {
-      connectionLimiter.releaseSocket(socket);
+      connectionReleases.get(socket)?.();
       rateLimiter.removeSocket(socket.id);
       queueManager.handleSocketDisconnect(socket.id, userId);
 

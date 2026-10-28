@@ -44,21 +44,26 @@ fi
 
 # 4. Write the active serverUrl (and optional feature flag) into client/public/assets/runtime-config.json
 #    while keeping Firebase keys strictly on the backend server (.env).
-TUNNEL_URL="$TUNNEL_URL" OVERRIDE_FLAG="$OVERRIDE_FLAG" node -e '
-  const fs = require("fs");
-  const file = "client/public/assets/runtime-config.json";
-  let cfg = { serverUrl: "", features: { allowServerUrlOverride: false } };
-  try {
-    cfg = JSON.parse(fs.readFileSync(file, "utf8"));
-  } catch {}
-  cfg.serverUrl = process.env.TUNNEL_URL;
-  cfg.features = cfg.features || { allowServerUrlOverride: false };
-  if (process.env.OVERRIDE_FLAG === "true" || process.env.OVERRIDE_FLAG === "false") {
-    cfg.features.allowServerUrlOverride = process.env.OVERRIDE_FLAG === "true";
-  }
-  delete cfg.firebase;
-  fs.writeFileSync(file, JSON.stringify(cfg, null, 2) + "\n");
-'
+TUNNEL_URL="$TUNNEL_URL" OVERRIDE_FLAG="$OVERRIDE_FLAG" python3 - <<'PYTHON'
+import json
+import os
+from pathlib import Path
+
+path = Path('client/public/assets/runtime-config.json')
+path.parent.mkdir(parents=True, exist_ok=True)
+if path.exists():
+    with path.open(encoding='utf-8') as source:
+        config = json.load(source)
+else:
+    config = {'features': {'allowServerUrlOverride': False}}
+config['serverUrl'] = os.environ['TUNNEL_URL']
+features = config.setdefault('features', {})
+flag = os.environ['OVERRIDE_FLAG']
+if flag in ('true', 'false'):
+    features['allowServerUrlOverride'] = flag == 'true'
+config.pop('firebase', None)
+path.write_text(json.dumps(config, indent=2) + '\n', encoding='utf-8')
+PYTHON
 
 echo ""
 echo "=================================================================="

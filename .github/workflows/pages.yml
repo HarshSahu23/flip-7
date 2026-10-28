@@ -37,22 +37,9 @@ jobs:
       - name: Configure runtime-config.json (serverUrl & feature flags)
         env:
           INPUT_SERVER_URL: ${{ inputs.server_url || vars.FLIP7_SERVER_URL || '' }}
-          INPUT_ALLOW_OVERRIDE: ${{ inputs.allow_server_url_override || vars.ALLOW_SERVER_URL_OVERRIDE || '' }}
-        run: |
-          node -e '
-            const fs = require("fs");
-            const file = "client/public/assets/runtime-config.json";
-            const current = JSON.parse(fs.readFileSync(file, "utf8"));
-            if (process.env.INPUT_SERVER_URL && process.env.INPUT_SERVER_URL.trim()) {
-              current.serverUrl = process.env.INPUT_SERVER_URL.trim();
-            }
-            current.features = current.features || {};
-            if (process.env.INPUT_ALLOW_OVERRIDE === "true" || process.env.INPUT_ALLOW_OVERRIDE === "false") {
-              current.features.allowServerUrlOverride = process.env.INPUT_ALLOW_OVERRIDE === "true";
-            }
-            delete current.firebase;
-            fs.writeFileSync(file, JSON.stringify(current, null, 2) + "\n");
-          '
+          INPUT_ALLOW_OVERRIDE: ${{ github.event_name == 'workflow_dispatch' && format('{0}', inputs.allow_server_url_override) || vars.ALLOW_SERVER_URL_OVERRIDE || 'false' }}
+          INPUT_TRUSTED_SERVERS: ${{ vars.FLIP7_TRUSTED_SERVER_URLS || '' }}
+        run: node scripts/generate-pages-config.mjs
       - run: npm run build -- --base-href /flip-7/
       - uses: actions/upload-pages-artifact@v3
         with:
