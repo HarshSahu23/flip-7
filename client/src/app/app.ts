@@ -2,7 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
-   OnInit,
+  OnDestroy,
+  OnInit,
   computed,
   effect,
   inject,
@@ -10,13 +11,14 @@ import {
   viewChild,
 } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { PublicRoomState } from '@flip7/shared';
+import { Card, PublicRoomState } from '@flip7/shared';
 import { GameSessionAdapter } from './core/sessions/game-session.adapter';
 import { ActiveSessionCoordinatorService } from './core/sessions/active-session-coordinator.service';
 import { RuntimeConfigService } from './core/config/runtime-config.service';
 import { AuthService } from './core/auth/auth.service';
 import { sounds } from './game/audio';
 import { ConfettiEngine } from './game/confetti';
+import { CardPreloaderService } from './game/card-preloader.service';
 import { CardView } from './components/card-view';
 import { PlayerTile } from './components/player-tile';
 import { OddsMatrixDrawer } from './components/odds-matrix-drawer';
@@ -56,11 +58,12 @@ export type ScreenView = 'HOME' | 'OFFLINE_SETUP' | 'ONLINE_LOBBY' | 'BOARD';
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
-export class App implements OnInit {
+export class App implements OnInit, OnDestroy {
   public session = inject(GameSessionAdapter);
   private coordinator = inject(ActiveSessionCoordinatorService);
   public runtimeConfig = inject(RuntimeConfigService);
   public authService = inject(AuthService);
+  private cardPreloader = inject(CardPreloaderService);
 
   confettiCanvas = viewChild<ElementRef<HTMLCanvasElement>>('confettiCanvas');
   private confetti = new ConfettiEngine();
@@ -78,6 +81,29 @@ export class App implements OnInit {
   isRedFlashing = signal(false);
   isFlippingCard = signal(false);
   floatingScore = signal<{ text: string; x: number; y: number } | null>(null);
+
+  // Center Deck-to-Open-Stack 3D Flip Animation States
+  displayedActiveCard = signal<Card | null>(null);
+  isCenterCardFlipping = signal(false);
+  private lastAnimatedActiveCardId: string | null = null;
+  private centerFlipTimer: ReturnType<typeof setTimeout> | null = null;
+
+  // Initial Deal Staggered Choreography States
+  initialDealHiddenPlayerIds = signal<Set<string>>(new Set());
+  dealingSpotlightPlayerId = signal<string | null>(null);
+  isInitialDealChoreographyActive = signal(false);
+  private lastChoreographedRoundKey: string | null = null;
+  privatechoreographedPlayerIdsForRound = new Set<string>();
+  private dealChoreographyTimers: ReturnType<typeof setTimeout>[] = [];
+
+  // Delay Round Summary / Game Over modal slightly when final action is a Bust so busting card slide-up is visible
+  holdEndModalForBustReveal = signal(false);
+  private bustHoldTimer: ReturnType<typeof setTimeout> | null = null;
+
+  // Online 30s Turn Timer Clock
+  nowMs = signal<number>(Date.now());
+  private clockInterval: ReturnType<typeof setInterval> | null = null;
+  private lastTimeoutTriggeredDeadline: number | null = null;
 
   private lastProcessedEventId: string | null = null;
 
@@ -97,7 +123,11 @@ export class App implements OnInit {
 
   activePlayer = computed(() => {
     const s = this.roomState();
-    if (!s || !s.currentTurnPlayerId) return null;
+    if (!s) return null;
+    if (this.isInitialDealChoreographyActive() && this.dealingSpotlightPlayerId()) {
+      return s.players.find((p) => p.id === this.dealingSpotlightPlayerId()) || null;
+    }
+    if (!s.currentTurnPlayerId) return null;
     return s.players.find((p) => p.id === s.currentTurnPlayerId) || null;
   });
 
@@ -114,13 +144,22 @@ export class App implements OnInit {
     return s.currentTurnPlayerId === myId;
   });
 
+  turnRemainingSeconds = computed<number | null>(() => {
+    const s = this.roomState();
+    if (!s || s.mode === 'OFFLINE' || !s.turnDeadlineAt) return null;
+    if (s.status !== 'IN_PROGRESS' && s.status !== 'AWAITING_ACTION_TARGET') return null;
+    if (s.flipThreeActive) return null;
+    const diff = Math.ceil((s.turnDeadlineAt - this.nowMs()) / 1000);
+    return Math.max(0, Math.min(30, diff));
+  });
+
   canFlip = computed(() => {
     const s = this.roomState();
     const ap = this.activePlayer();
     if (!s || !ap) return false;
-    if (this.isFlippingCard()) return false;
+    if (this.isFlippingCard() || this.isInitialDealChoreographyActive()) return false;
     if (s.status !== 'IN_PROGRESS') return false;
-    if (s.pendingInterrupt) return false;
+    if (s.pendingInterrupt || s.flipThreeActive) return false;
     return this.isMyTurn() && ap.status === 'ACTIVE';
   });
 
@@ -128,7 +167,7 @@ export class App implements OnInit {
     const s = this.roomState();
     const ap = this.activePlayer();
     if (!s || !ap) return false;
-    if (this.isFlippingCard()) return false;
+    if (this.isFlippingCard() || this.isInitialDealChoreographyActive()) return false;
     if (s.status !== 'IN_PROGRESS') return false;
     if (s.flipThreeActive || s.pendingInterrupt) return false;
     return this.isMyTurn() && ap.status === 'ACTIVE';
@@ -136,15 +175,67 @@ export class App implements OnInit {
 
   playerGridClass = computed(() => {
     const count = this.roomState()?.players.length || 3;
-    if (count <= 2) return 'grid-cols-2';
-    if (count === 3) return 'grid-cols-3';
-    if (count === 4) return 'grid-cols-2 lg:grid-cols-4';
-    if (count <= 6) return 'grid-cols-3';
-    return 'grid-cols-4';
+    if (count <= 2) return 'grid-cols-1 sm:grid-cols-2';
+    if (count === 3) return 'grid-cols-1 sm:grid-cols-3';
+    if (count === 4) return 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4';
+    if (count <= 6) return 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
+    return 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4';
+  });
+
+  deckBackImageSrc = computed(() => {
+    return this.cardPreloader.resolveUrl('cards/card_back.png');
   });
 
   constructor() {
-    // Reactively trigger audio & visual effects whenever roomState actionFeed updates
+    // 1. Reactively handle initial deal choreography & active card 3D flip animation
+    effect(() => {
+      const state = this.roomState();
+      if (!state || state.status === 'WAITING_FOR_PLAYERS') {
+        this.clearDealChoreography();
+        this.displayedActiveCard.set(null);
+        this.lastAnimatedActiveCardId = null;
+        this.lastChoreographedRoundKey = null;
+        return;
+      }
+
+      const roundKey = `${state.roomId}_r${state.roundNumber}_h${state.roundHistory.length}`;
+
+      if (this.lastChoreographedRoundKey !== roundKey) {
+        this.lastChoreographedRoundKey = roundKey;
+        this.privatechoreographedPlayerIdsForRound.clear();
+        this.startInitialDealChoreography(state);
+        return;
+      }
+
+      // Check if additional players received their initial deal card after an opening Action interrupt resolved
+      const newlyDealtInitialPlayers = this.getOrderedDealPlayers(state).filter(
+        (p) =>
+          p.roundCards.length === 1 &&
+          !this.privatechoreographedPlayerIdsForRound.has(p.id) &&
+          state.actionFeed.some(
+            (e) => e.type === 'DEAL' && e.actorId === p.id && e.card?.id === p.roundCards[0]?.id
+          )
+      );
+
+      if (newlyDealtInitialPlayers.length > 0 && !this.isInitialDealChoreographyActive()) {
+        this.animateDealSequenceForPlayers(newlyDealtInitialPlayers, state.activeCard);
+        return;
+      }
+
+      // Normal active card change (Hit / Flip Three / Action draw)
+      if (!this.isInitialDealChoreographyActive()) {
+        const nextCard = state.activeCard;
+        if (nextCard && nextCard.id !== this.lastAnimatedActiveCardId) {
+          this.lastAnimatedActiveCardId = nextCard.id;
+          this.triggerCenterCardFlip(nextCard, true);
+        } else if (!nextCard) {
+          this.displayedActiveCard.set(null);
+          this.lastAnimatedActiveCardId = null;
+        }
+      }
+    });
+
+    // 2. Reactively trigger audio & visual effects whenever roomState actionFeed updates
     effect(() => {
       const state = this.roomState();
       if (!state || state.actionFeed.length === 0) return;
@@ -159,6 +250,19 @@ export class App implements OnInit {
       } else if (latest.type === 'BANK') {
         sounds.playBankChime();
       } else if (latest.type === 'ROUND_END') {
+        // Check if the round ended because the last active player busted
+        const secondLatest = state.actionFeed[1];
+        if (secondLatest && secondLatest.type === 'BUST' && Math.abs(latest.timestamp - secondLatest.timestamp) < 500) {
+          sounds.playBustBuzzer();
+          this.triggerBustVFX();
+          if (this.bustHoldTimer) clearTimeout(this.bustHoldTimer);
+          this.holdEndModalForBustReveal.set(true);
+          this.bustHoldTimer = setTimeout(() => {
+            this.holdEndModalForBustReveal.set(false);
+            this.bustHoldTimer = null;
+          }, 1350);
+        }
+
         if (latest.message.includes('JACKPOT') || state.status === 'GAME_OVER') {
           sounds.playFlip7Fanfare();
           if (state.status === 'GAME_OVER') {
@@ -175,13 +279,45 @@ export class App implements OnInit {
         }
       }
     });
+
+    // 3. Client-side fallback trigger when online 30s timer hits 0 on our turn
+    effect(() => {
+      const state = this.roomState();
+      const rem = this.turnRemainingSeconds();
+      if (
+        state &&
+        this.isOnlineMode() &&
+        this.isMyTurn() &&
+        rem === 0 &&
+        state.turnDeadlineAt &&
+        this.lastTimeoutTriggeredDeadline !== state.turnDeadlineAt
+      ) {
+        this.lastTimeoutTriggeredDeadline = state.turnDeadlineAt;
+        if (state.status === 'IN_PROGRESS' && this.canStay()) {
+          this.onStay();
+        } else if (
+          state.status === 'AWAITING_ACTION_TARGET' &&
+          state.pendingInterrupt &&
+          state.pendingInterrupt.eligibleTargetIds.length > 0
+        ) {
+          this.onSelectActionTarget(state.pendingInterrupt.eligibleTargetIds[0]);
+        }
+      }
+    });
   }
 
   async ngOnInit(): Promise<void> {
+    // Preload both mini-res and full-res card sets once on startup
+    this.cardPreloader.preloadAllCardSets();
+
     await this.runtimeConfig.loadConfig();
     this.authService.init();
 
     if (typeof window !== 'undefined') {
+      this.clockInterval = setInterval(() => {
+        this.nowMs.set(Date.now());
+      }, 250);
+
       const params = new URLSearchParams(window.location.search);
 
       // If ?autostart=1 was passed, start local Pass & Play immediately
@@ -209,6 +345,120 @@ export class App implements OnInit {
         }
       }, 50);
     }
+  }
+
+  ngOnDestroy(): void {
+    this.clearDealChoreography();
+    if (this.centerFlipTimer) clearTimeout(this.centerFlipTimer);
+    if (this.bustHoldTimer) clearTimeout(this.bustHoldTimer);
+    if (this.clockInterval) clearInterval(this.clockInterval);
+  }
+
+  private getOrderedDealPlayers(state: PublicRoomState): PublicRoomState['players'] {
+    const count = state.players.length;
+    if (count === 0) return [];
+    const ordered: PublicRoomState['players'] = [];
+    for (let i = 0; i < count; i++) {
+      const idx = (state.dealerIndex + 1 + i) % count;
+      ordered.push(state.players[idx]);
+    }
+    return ordered;
+  }
+
+  private startInitialDealChoreography(state: PublicRoomState): void {
+    this.clearDealChoreography();
+    const ordered = this.getOrderedDealPlayers(state).filter((p) => p.roundCards.length > 0);
+    if (ordered.length === 0) {
+      if (state.activeCard) {
+        this.lastAnimatedActiveCardId = state.activeCard.id;
+        this.triggerCenterCardFlip(state.activeCard, true);
+      }
+      return;
+    }
+
+    this.animateDealSequenceForPlayers(ordered, state.activeCard);
+  }
+
+  private animateDealSequenceForPlayers(
+    playersToDeal: PublicRoomState['players'],
+    finalActiveCard: Card | null
+  ): void {
+    this.clearDealChoreography();
+
+    const hiddenSet = new Set<string>(playersToDeal.map((p) => p.id));
+    for (const p of playersToDeal) {
+      this.privatechoreographedPlayerIdsForRound.add(p.id);
+    }
+
+    this.initialDealHiddenPlayerIds.set(hiddenSet);
+    this.isInitialDealChoreographyActive.set(true);
+
+    const stepDelayMs = 370;
+
+    playersToDeal.forEach((player, idx) => {
+      const timer = setTimeout(() => {
+        const firstCard = player.roundCards[0] || finalActiveCard;
+        this.dealingSpotlightPlayerId.set(player.id);
+        if (firstCard) {
+          this.lastAnimatedActiveCardId = firstCard.id;
+          this.triggerCenterCardFlip(firstCard, true);
+        }
+        this.initialDealHiddenPlayerIds.update((prev) => {
+          const next = new Set(prev);
+          next.delete(player.id);
+          return next;
+        });
+      }, idx * stepDelayMs + 80);
+
+      this.dealChoreographyTimers.push(timer);
+    });
+
+    const endTimer = setTimeout(() => {
+      this.initialDealHiddenPlayerIds.set(new Set());
+      this.dealingSpotlightPlayerId.set(null);
+      this.isInitialDealChoreographyActive.set(false);
+      if (finalActiveCard) {
+        this.lastAnimatedActiveCardId = finalActiveCard.id;
+        this.displayedActiveCard.set(finalActiveCard);
+      }
+    }, playersToDeal.length * stepDelayMs + 220);
+
+    this.dealChoreographyTimers.push(endTimer);
+  }
+
+  private clearDealChoreography(): void {
+    for (const t of this.dealChoreographyTimers) {
+      clearTimeout(t);
+    }
+    this.dealChoreographyTimers = [];
+    this.initialDealHiddenPlayerIds.set(new Set());
+    this.dealingSpotlightPlayerId.set(null);
+    this.isInitialDealChoreographyActive.set(false);
+  }
+
+  private triggerCenterCardFlip(card: Card, playSound = false): void {
+    if (this.centerFlipTimer) {
+      clearTimeout(this.centerFlipTimer);
+      this.centerFlipTimer = null;
+    }
+    if (playSound && typeof window !== 'undefined') {
+      sounds.playCardFlip();
+    }
+    this.displayedActiveCard.set(card);
+    this.isCenterCardFlipping.set(false);
+
+    // Trigger 3D deck-to-center flip on next frame
+    setTimeout(() => {
+      this.isCenterCardFlipping.set(true);
+      this.centerFlipTimer = setTimeout(() => {
+        this.isCenterCardFlipping.set(false);
+        this.centerFlipTimer = null;
+      }, 430);
+    }, 10);
+  }
+
+  isPlayerHiddenDuringInitialDeal(playerId: string): boolean {
+    return this.initialDealHiddenPlayerIds().has(playerId);
   }
 
   handleKeyboard(event: KeyboardEvent): void {
@@ -248,12 +498,14 @@ export class App implements OnInit {
     sounds.playClick();
     this.confetti.clear();
     this.closeDrawers();
+    this.clearDealChoreography();
     this.coordinator.leaveSession();
     this.screenView.set('HOME');
   }
 
   onStartOfflineMatch(result: SetupResult): void {
     sounds.playClick();
+    this.lastChoreographedRoundKey = null;
     this.coordinator.activateOfflineMode(result);
     this.screenView.set('BOARD');
   }
@@ -278,13 +530,11 @@ export class App implements OnInit {
   onHit(): void {
     if (!this.canFlip()) return;
 
-    sounds.playCardFlip();
     this.isFlippingCard.set(true);
-
+    this.session.hit();
     setTimeout(() => {
-      this.session.hit();
       this.isFlippingCard.set(false);
-    }, 150);
+    }, 360);
   }
 
   onStay(): void {
@@ -319,6 +569,7 @@ export class App implements OnInit {
   onRestartMatch(): void {
     sounds.playClick();
     this.confetti.clear();
+    this.lastChoreographedRoundKey = null;
     this.session.restartMatch();
   }
 

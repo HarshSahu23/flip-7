@@ -34,26 +34,26 @@ const DEFAULT_NAMES = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, MatIconModule],
   template: `
-    <div class="fixed inset-0 z-50 bg-[#1e1b18]/60 backdrop-blur-sm flex items-center justify-center p-4 select-none font-body">
-      <div class="w-full max-w-2xl bg-[#fff8f4] border border-[#e2bfb9] rounded-2xl shadow-[0_20px_50px_rgba(30,27,24,0.3)] overflow-hidden flex flex-col max-h-[90vh]">
+    <div class="fixed inset-0 z-50 bg-[#1e1b18]/60 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4 select-none font-body">
+      <div class="w-full max-w-2xl bg-[#fff8f4] border border-[#e2bfb9] rounded-2xl shadow-[0_20px_50px_rgba(30,27,24,0.3)] overflow-hidden flex flex-col max-h-[92dvh]">
         <!-- Modal Header -->
-        <div class="px-6 py-5 border-b border-[#e2bfb9] bg-[#faf2ed] flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-[#ae291b] text-white flex items-center justify-center shadow-md">
-              <mat-icon class="text-2xl">style</mat-icon>
+        <div class="px-4 sm:px-6 py-4 sm:py-5 border-b border-[#e2bfb9] bg-[#faf2ed] flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#ae291b] text-white flex items-center justify-center shadow-md shrink-0">
+              <mat-icon class="text-xl sm:text-2xl">style</mat-icon>
             </div>
-            <div>
-              <h1 class="text-xl font-display font-black text-[#1e1b18] tracking-tight">
+            <div class="min-w-0">
+              <h1 class="text-base sm:text-xl font-display font-black text-[#1e1b18] tracking-tight truncate">
                 Pass & Play Offline Setup
               </h1>
-              <p class="text-xs text-[#5a413d]">Local tabletop match · Single-screen living room mode</p>
+              <p class="text-[11px] sm:text-xs text-[#5a413d] truncate">Local tabletop match · Single-screen living room mode</p>
             </div>
           </div>
 
           <button
             type="button"
             (click)="backToHome.emit()"
-            class="px-3 py-1.5 rounded-lg bg-[#fffdf8] hover:bg-[#eee7e1] border border-[#e2bfb9] text-xs font-stamp font-bold text-[#1e1b18] flex items-center gap-1 cursor-pointer transition whitespace-nowrap shrink-0"
+            class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#fffdf8] hover:bg-[#eee7e1] border border-[#e2bfb9] text-xs font-stamp font-bold text-[#1e1b18] flex items-center gap-1 cursor-pointer transition whitespace-nowrap shrink-0"
           >
             <mat-icon class="text-sm">arrow_back</mat-icon>
             <span>Home</span>
@@ -61,19 +61,19 @@ const DEFAULT_NAMES = [
         </div>
 
         <!-- Form Body -->
-        <div class="p-6 overflow-y-auto space-y-6 flex-1 bg-[#fff8f4]">
+        <div class="p-4 sm:p-6 overflow-y-auto space-y-5 sm:space-y-6 flex-1 bg-[#fff8f4]">
           <!-- Player Count Selector -->
           <div class="space-y-2">
             <div class="text-xs font-stamp font-bold uppercase tracking-wider text-[#1e1b18] flex items-center gap-1.5">
               <mat-icon class="text-sm text-[#8e706b]">group</mat-icon>
               <span>Number of Players (2 to 8)</span>
             </div>
-            <div class="grid grid-cols-7 gap-2">
+            <div class="grid grid-cols-7 gap-1.5 sm:gap-2">
               @for (count of [2, 3, 4, 5, 6, 7, 8]; track count) {
                 <button
                   type="button"
                   (click)="setPlayerCount(count)"
-                  class="py-2.5 rounded-xl border text-sm font-display font-extrabold transition cursor-pointer"
+                  class="py-2 sm:py-2.5 rounded-xl border text-xs sm:text-sm font-display font-extrabold transition cursor-pointer"
                   [class]="playerCount() === count 
                     ? 'bg-[#ae291b] border-[#ae291b] text-white shadow-sm' 
                     : 'bg-[#faf2ed] border-[#e2bfb9] text-[#1e1b18] hover:bg-[#eee7e1]'"
@@ -90,17 +90,17 @@ const DEFAULT_NAMES = [
               <mat-icon class="text-sm text-[#8e706b]">emoji_events</mat-icon>
               <span>Target Winning Score</span>
             </div>
-            <div class="grid grid-cols-4 gap-2.5">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
               @for (target of [100, 150, 200, 300]; track target) {
                 <button
                   type="button"
                   (click)="targetScoreControl.setValue(target)"
-                  class="py-2.5 rounded-xl border text-sm font-display font-extrabold transition flex flex-col items-center justify-center cursor-pointer"
+                  class="py-2 sm:py-2.5 rounded-xl border text-sm font-display font-extrabold transition flex flex-col items-center justify-center cursor-pointer"
                   [class]="targetScoreControl.value === target 
                     ? 'bg-[#fffdf8] border-[#ae291b] text-[#ae291b] shadow-sm ring-2 ring-[#ae291b]/20' 
                     : 'bg-[#faf2ed] border-[#e2bfb9] text-[#5a413d] hover:bg-[#eee7e1]'"
                 >
-                  <span class="text-base font-black">{{ target }} PTS</span>
+                  <span class="text-sm sm:text-base font-black">{{ target }} PTS</span>
                   <span class="text-[9px] font-stamp uppercase tracking-wider opacity-70">
                     {{ target === 200 ? 'Standard' : (target === 100 ? 'Quick' : 'Extended') }}
                   </span>
@@ -116,7 +116,7 @@ const DEFAULT_NAMES = [
                 <mat-icon class="text-sm text-[#8e706b]">badge</mat-icon>
                 <span>Player Order & Identities</span>
               </span>
-              <span class="text-[10px] text-[#8e706b] font-normal">Clockwise seat rotation</span>
+              <span class="text-[10px] text-[#8e706b] font-normal">Clockwise seats</span>
             </div>
 
             <form [formGroup]="setupForm" class="space-y-2.5">
@@ -124,28 +124,30 @@ const DEFAULT_NAMES = [
                 @for (playerGroup of playersArray.controls; track $index; let idx = $index) {
                   <div
                     [formGroupName]="idx"
-                    class="flex items-center gap-3 p-3 rounded-xl bg-[#fffdf8] border border-[#e2bfb9] shadow-xs hover:border-[#8e706b] transition"
+                    class="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 p-3 rounded-xl bg-[#fffdf8] border border-[#e2bfb9] shadow-xs hover:border-[#8e706b] transition"
                   >
-                    <div class="relative shrink-0">
-                      <div
-                        class="w-9 h-9 rounded-full border-2 border-white shadow-sm flex items-center justify-center font-display font-black text-white text-sm"
-                        [style.backgroundColor]="playerGroup.get('color')?.value"
-                      >
-                        {{ idx + 1 }}
+                    <div class="flex items-center gap-2.5 flex-1 min-w-0">
+                      <div class="relative shrink-0">
+                        <div
+                          class="w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 border-white shadow-sm flex items-center justify-center font-display font-black text-white text-xs sm:text-sm"
+                          [style.backgroundColor]="playerGroup.get('color')?.value"
+                        >
+                          {{ idx + 1 }}
+                        </div>
+                      </div>
+
+                      <div class="flex-1 min-w-0">
+                        <input
+                          type="text"
+                          formControlName="name"
+                          [placeholder]="'Player ' + (idx + 1)"
+                          maxlength="20"
+                          class="w-full bg-[#faf2ed] border border-[#e2bfb9] rounded-lg px-3 py-1.5 text-sm text-[#1e1b18] placeholder-[#8e706b] focus:outline-none focus:border-[#ae291b] font-display font-bold"
+                        />
                       </div>
                     </div>
 
-                    <div class="flex-1">
-                      <input
-                        type="text"
-                        formControlName="name"
-                        [placeholder]="'Player ' + (idx + 1)"
-                        maxlength="20"
-                        class="w-full bg-[#faf2ed] border border-[#e2bfb9] rounded-lg px-3 py-1.5 text-sm text-[#1e1b18] placeholder-[#8e706b] focus:outline-none focus:border-[#ae291b] font-display font-bold"
-                      />
-                    </div>
-
-                    <div class="flex items-center gap-1.5 shrink-0">
+                    <div class="flex items-center justify-end sm:justify-start gap-1.5 shrink-0 pl-10 sm:pl-0">
                       @for (col of presetColors; track col) {
                         <button
                           type="button"
@@ -166,8 +168,8 @@ const DEFAULT_NAMES = [
         </div>
 
         <!-- Footer / Action Buttons -->
-        <div class="p-6 border-t border-[#e2bfb9] bg-[#faf2ed] flex items-center justify-between">
-          <div class="text-xs text-[#5a413d] flex items-center gap-1.5 font-stamp">
+        <div class="p-4 sm:p-6 border-t border-[#e2bfb9] bg-[#faf2ed] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div class="text-xs text-[#5a413d] flex items-center justify-center sm:justify-start gap-1.5 font-stamp">
             <mat-icon class="text-sm text-[#ae291b]">verified</mat-icon>
             <span>Official Edition 3.1 Rules · 94-Card Deck</span>
           </div>
@@ -175,7 +177,7 @@ const DEFAULT_NAMES = [
           <button
             type="button"
             (click)="submitSetup()"
-            class="px-6 py-3.5 rounded-xl bg-[#ae291b] hover:bg-[#d14230] text-white font-display font-black text-sm tracking-wider uppercase shadow-[0_4px_0_rgba(143,16,7,1),0_8px_16px_rgba(174,41,27,0.3)] hover:brightness-105 active:translate-y-1 flex items-center gap-2 cursor-pointer transition-all whitespace-nowrap shrink-0"
+            class="px-6 py-3.5 rounded-xl bg-[#ae291b] hover:bg-[#d14230] text-white font-display font-black text-xs sm:text-sm tracking-wider uppercase shadow-[0_4px_0_rgba(143,16,7,1),0_8px_16px_rgba(174,41,27,0.3)] hover:brightness-105 active:translate-y-1 flex items-center justify-center gap-2 cursor-pointer transition-all whitespace-nowrap shrink-0"
           >
             <span>Start Tabletop Match</span>
             <mat-icon class="text-base">arrow_forward</mat-icon>

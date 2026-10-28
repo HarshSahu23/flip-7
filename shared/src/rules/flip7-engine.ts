@@ -415,6 +415,7 @@ export interface InternalEngineState {
   actionFeed: ActionFeedEntry[];
   roundHistory: RoundHistoryEntry[];
   winnerId: string | null;
+  turnDeadlineAt: number | null;
 }
 
 /**
@@ -492,7 +493,24 @@ export class Flip7GameEngine {
       ],
       roundHistory: [],
       winnerId: null,
+      turnDeadlineAt: null,
     };
+  }
+
+  private refreshTurnDeadline(): void {
+    const s = this.state;
+    if (s.mode === 'OFFLINE') {
+      s.turnDeadlineAt = null;
+      return;
+    }
+    if (
+      (s.status === 'IN_PROGRESS' && !s.flipThreeQueue) ||
+      s.status === 'AWAITING_ACTION_TARGET'
+    ) {
+      s.turnDeadlineAt = Date.now() + 30_000;
+    } else {
+      s.turnDeadlineAt = null;
+    }
   }
 
   public getInternalState(): InternalEngineState {
@@ -547,6 +565,7 @@ export class Flip7GameEngine {
       actionFeed: [...s.actionFeed],
       roundHistory: [...s.roundHistory],
       winnerId: s.winnerId,
+      turnDeadlineAt: s.turnDeadlineAt,
     };
   }
 
@@ -918,6 +937,7 @@ export class Flip7GameEngine {
       message: `Initial deal complete! Turn loop begins with ${firstPlayer?.displayName || 'Player'}.`,
       actorId: firstPlayer?.id,
     });
+    this.refreshTurnDeadline();
   }
 
   private executeVoluntaryHit(): void {
@@ -1112,6 +1132,7 @@ export class Flip7GameEngine {
           actorId: player.id,
           card: drawnCard,
         });
+        this.refreshTurnDeadline();
         return;
       }
     }
@@ -1137,6 +1158,7 @@ export class Flip7GameEngine {
       actorId: player.id,
       card: drawnCard,
     });
+    this.refreshTurnDeadline();
   }
 
   /**
@@ -1247,6 +1269,7 @@ export class Flip7GameEngine {
           this.executeFlipThreeStep();
         }
       }
+      this.refreshTurnDeadline();
       return this.getPublicState();
     }
 
@@ -1479,6 +1502,7 @@ export class Flip7GameEngine {
           actorId: nextAction.drawerId,
           card: nextAction.card,
         });
+        this.refreshTurnDeadline();
         return;
       }
     }
@@ -1509,6 +1533,7 @@ export class Flip7GameEngine {
     if (nextIdx !== -1) {
       this.state.activePlayerIndex = nextIdx;
     }
+    this.refreshTurnDeadline();
   }
 
   private isRoundFinished(): boolean {
@@ -1567,6 +1592,27 @@ export class Flip7GameEngine {
         actorId: highestRoundScorer?.id,
       });
     }
+    this.state.turnDeadlineAt = null;
+  }
+
+  /**
+   * Default timeout action in Online mode (30s timer):
+   * - If waiting on a normal turn in IN_PROGRESS, defaults to BANK (Stay).
+   * - If waiting on AWAITING_ACTION_TARGET, picks the first eligible target.
+   */
+  public handleTurnTimeout(): PublicRoomState {
+    if (this.state.status === 'IN_PROGRESS' && !this.state.flipThreeQueue) {
+      if (this.canActivePlayerBank()) {
+        return this.bank();
+      }
+    } else if (
+      this.state.status === 'AWAITING_ACTION_TARGET' &&
+      this.state.pendingInterrupt &&
+      this.state.pendingInterrupt.eligibleTargetIds.length > 0
+    ) {
+      return this.selectActionTarget(this.state.pendingInterrupt.eligibleTargetIds[0]);
+    }
+    return this.getPublicState();
   }
 
   public restartMatch(): PublicRoomState {
@@ -1581,6 +1627,7 @@ export class Flip7GameEngine {
     this.state.activeCard = null;
     this.state.pendingInterrupt = null;
     this.state.flipThreeQueue = null;
+    this.state.turnDeadlineAt = null;
 
     for (const p of this.state.players) {
       p.totalScore = 0;

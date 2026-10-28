@@ -420,39 +420,238 @@
   animation: spin-slow 20s linear infinite;
 }
 
+/* ── 3D Flip Animation from Left Deck to Center Open Stack ── */
+@keyframes deck-to-open-flip {
+  0% {
+    transform: translate3d(-135px, -14px, 0) scale(0.55) rotateY(180deg) rotateZ(-4deg);
+  }
+  45% {
+    transform: translate3d(-45px, -22px, 35px) scale(0.84) rotateY(90deg) rotateZ(-1deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1) rotateY(0deg) rotateZ(0deg);
+  }
+}
+.animate-deck-to-open-flip {
+  animation: deck-to-open-flip 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (max-width: 767px) {
+  @keyframes deck-to-open-flip {
+    0% {
+      transform: translate3d(-85px, -8px, 0) scale(0.6) rotateY(180deg) rotateZ(-3deg);
+    }
+    45% {
+      transform: translate3d(-28px, -14px, 25px) scale(0.86) rotateY(90deg) rotateZ(-1deg);
+    }
+    100% {
+      transform: translate3d(0, 0, 0) scale(1) rotateY(0deg) rotateZ(0deg);
+    }
+  }
+}
+
+/* ── Card Clean Slide-In Into Player Hand ── */
+@keyframes card-slide-into-hand {
+  0% {
+    opacity: 0;
+    transform: translate3d(-18px, -22px, 0) scale(0.86) rotate(-3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+}
+.animate-card-slide-in {
+  animation: card-slide-into-hand 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ── Busting Card Slide-Up Reveal Before Marking Busted ── */
+@keyframes bust-card-pop {
+  0% {
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-20px) scale(1.14) rotate(3deg);
+  }
+  80% {
+    transform: translateY(-16px) scale(1.12) rotate(-2deg);
+  }
+  100% {
+    transform: translateY(-10px) scale(1.06) rotate(0deg);
+  }
+}
+.animate-bust-card-pop {
+  animation: bust-card-pop 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* ── Second Chance Heart Pop-In ── */
+@keyframes heart-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.3) rotate(-15deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.22) rotate(6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+.animate-heart-pop {
+  animation: heart-pop 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ── Freeze Effect on Player Mat (Icy Texture & Icy Border) ── */
+@keyframes freeze-frost-in {
+  0% {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.animate-freeze-in {
+  animation: freeze-frost-in 0.38s ease-out both;
+}
+
+.frozen-player-mat {
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 52%, #bae6fd 100%);
+  box-shadow:
+    inset 0 0 22px rgba(56, 189, 248, 0.38),
+    inset 0 0 4px rgba(2, 132, 199, 0.45),
+    0 4px 16px rgba(2, 132, 199, 0.18);
+}
+
+.frozen-ice-overlay {
+  background-image:
+    linear-gradient(125deg, rgba(255, 255, 255, 0.65) 0%, transparent 32%, rgba(186, 230, 253, 0.4) 55%, rgba(255, 255, 255, 0.55) 75%, transparent 100%),
+    radial-gradient(circle at 12% 18%, rgba(56, 189, 248, 0.25) 0%, transparent 40%),
+    radial-gradient(circle at 88% 82%, rgba(14, 165, 233, 0.25) 0%, transparent 45%),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.25) 0px, rgba(255, 255, 255, 0.25) 2px, transparent 2px, transparent 10px);
+}
+
+/* ── Flip Three Dynamic Powerup Makeup on Player Mat ── */
+@keyframes flip3-powerup-pulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 2px rgba(244, 162, 97, 0.55),
+      0 8px 22px -4px rgba(114, 9, 183, 0.32),
+      inset 0 0 18px rgba(244, 162, 97, 0.28);
+    border-color: #7209b7;
+  }
+  50% {
+    box-shadow:
+      0 0 0 3px rgba(114, 9, 183, 0.5),
+      0 10px 28px -2px rgba(224, 77, 58, 0.38),
+      inset 0 0 24px rgba(114, 9, 183, 0.22);
+    border-color: #e04d3a;
+  }
+}
+
+@keyframes flip3-shimmer-sweep {
+  0% {
+    background-position: 0% 0%, 0 0;
+  }
+  100% {
+    background-position: 200% 0%, 0 0;
+  }
+}
+
+.flip3-powerup-mat {
+  animation: flip3-powerup-pulse 1.2s ease-in-out infinite;
+}
+
+.flip3-powerup-overlay {
+  background-image:
+    linear-gradient(110deg, transparent 20%, rgba(244, 162, 97, 0.24) 42%, rgba(114, 9, 183, 0.16) 54%, transparent 76%),
+    radial-gradient(rgba(114, 9, 183, 0.12) 1px, transparent 1px);
+  background-size: 200% 100%, 10px 10px;
+  animation: flip3-shimmer-sweep 1.8s linear infinite;
+}
+
+/* ── Tactile Textured HIT and STAY Buttons ── */
+.btn-textured-hit {
+  background-color: #ae291b;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(0, 0, 0, 0.08) 100%),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 253, 248, 0.06) 0px,
+      rgba(255, 253, 248, 0.06) 2px,
+      transparent 2px,
+      transparent 6px
+    ),
+    radial-gradient(rgba(30, 27, 24, 0.12) 0.75px, transparent 0.75px);
+  background-size: 100% 100%, 12px 12px, 8px 8px;
+  border: 1px solid rgba(255, 235, 228, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.2),
+    0 5px 0 #7a1108,
+    0 10px 18px rgba(174, 41, 27, 0.28);
+}
+
+.btn-textured-stay {
+  background-color: #2a9d8f;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(0, 0, 0, 0.08) 100%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 253, 248, 0.06) 0px,
+      rgba(255, 253, 248, 0.06) 2px,
+      transparent 2px,
+      transparent 6px
+    ),
+    radial-gradient(rgba(30, 27, 24, 0.1) 0.75px, transparent 0.75px);
+  background-size: 100% 100%, 12px 12px, 8px 8px;
+  border: 1px solid rgba(230, 255, 250, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.2),
+    0 5px 0 #175d54,
+    0 10px 16px rgba(42, 157, 143, 0.26);
+}
+
 /* ── Smooth custom scrollbars ── */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: rgba(30, 27, 24, 0.05); }
 ::-webkit-scrollbar-thumb { background: rgba(142, 112, 107, 0.3); border-radius: 9999px; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(142, 112, 107, 0.5); }
+
 /* The table and its paper pieces */
 .brand-title { display: inline-flex; align-items: center; gap: .65rem; text-align: left; line-height: 1; }
-.brand-mark { display: grid; place-items: center; width: 2.2rem; height: 2.6rem; border-radius: .3rem; background: #ae291b; color: #fffdf8; box-shadow: 0 3px 0 #8f1007, 0 5px 10px #1e1b1826; font-size: 1.3rem; }
+.brand-mark { display: grid; place-items: center; width: 2.1rem; height: 2.45rem; border-radius: .3rem; background: #ae291b; color: #fffdf8; box-shadow: 0 3px 0 #8f1007, 0 5px 10px #1e1b1826; font-size: 1.25rem; }
 .brand-subtitle { display: block; margin-top: .25rem; font: 700 .55rem 'Space Grotesk', sans-serif; letter-spacing: .14em; color: #8e706b; }
 .mode-card, .player-mat { box-shadow: 0 2px 0 #e3dcd6, 0 4px 10px rgba(30,27,24,.10), 0 12px 24px -4px rgba(30,27,24,.06); }
 .mode-card { position: relative; transition: transform .2s, box-shadow .2s; }
 .mode-card:hover { transform: translateY(-3px); box-shadow: 0 4px 0 #e3dcd6, 0 14px 25px rgba(30,27,24,.12); }
 .player-mat { background-image: linear-gradient(135deg, rgba(255,255,255,.65), transparent 55%); }
-.table-board { min-height: 0; gap: 1rem; }
+.table-board { min-height: 0; gap: 0.75rem; }
+
 @media (max-width: 767px) {
-  .table-stage { display: grid; grid-template-columns: auto 1fr; justify-items: center; gap: 1rem; }
+  .table-stage { display: grid; grid-template-columns: auto 1fr; justify-items: center; gap: 0.75rem; }
   .table-stage > :last-child { grid-column: 1 / -1; width: 100%; max-width: 28rem; }
-  .player-grid { height: auto; max-height: none; grid-template-columns: 1fr !important; grid-auto-rows: minmax(210px, auto); }
-  .player-grid app-player-tile { min-height: 210px; }
   .table-stage app-card-view { max-width: 100%; }
   .mode-card:hover { transform: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-}
-.landing-page { justify-content: safe center; }
-.card-fan img { box-shadow: 0 2px 0 #e3dcd6, 0 8px 18px rgba(30,27,24,.2); }
-button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #485f84; outline-offset: 3px; }
-@media (max-width: 767px) {
-  .landing-page { justify-content: flex-start; padding: 2rem 1rem; }
+  .landing-page { justify-content: flex-start; padding: 1.25rem 0.75rem; }
   .card-fan { width: 100%; gap: .25rem; }
   .card-fan > div { flex: 1 1 0; min-width: 0; }
   .card-fan img { width: 100%; }
 }
-.player-grid { grid-auto-rows: minmax(190px, 1fr); height: auto; max-height: none; }
-@media (max-width: 767px) { .player-grid { grid-auto-rows: minmax(210px, auto); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+.landing-page { justify-content: safe center; }
+.card-fan img { box-shadow: 0 2px 0 #e3dcd6, 0 8px 18px rgba(30,27,24,.2); }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #485f84; outline-offset: 3px; }
+.player-grid { grid-auto-rows: minmax(195px, auto); height: auto; max-height: none; }
+@media (max-width: 767px) {
+  .player-grid { grid-auto-rows: minmax(190px, auto); }
+}
+

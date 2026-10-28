@@ -125,7 +125,7 @@ export class ActionTargetModal {
       return 'Freeze forces any active player (including yourself) to immediately bank all current round points and sit out the rest of the round.';
     }
     if (p.actionType === 'FLIP_THREE') {
-      return 'Forces the selected active player to flip three consecutive cards one-by-one. If they bust on any card without Second Chance, they score zero!';
+      return 'Automatically deals three consecutive cards one-by-one to the selected active player. If they bust on any card without Second Chance, dealing stops immediately and they score zero!';
     }
     return 'Already holding a Second Chance shield! Select another active player without a shield to receive this card.';
   }

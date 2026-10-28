@@ -1,9 +1,22 @@
 // /server/src/auth/firebase-auth.ts
 import crypto from 'node:crypto';
-import { initializeApp, cert, getApps } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
+import { createRequire } from 'node:module';
+import type { App as FirebaseAdminApp } from 'firebase-admin/app';
+import type { Auth as FirebaseAdminAuth } from 'firebase-admin/auth';
 import { Socket } from 'socket.io';
 import { Request, Response, NextFunction } from 'express';
+
+const nodeRequire = createRequire(import.meta.url);
+const getFirebaseAdminAppModule = () =>
+  nodeRequire('firebase-admin/app') as {
+    initializeApp: (options?: unknown) => FirebaseAdminApp;
+    cert: (serviceAccountPathOrObject: unknown) => unknown;
+    getApps: () => FirebaseAdminApp[];
+  };
+const getFirebaseAdminAuthModule = () =>
+  nodeRequire('firebase-admin/auth') as {
+    getAuth: () => FirebaseAdminAuth;
+  };
 
 export interface AuthenticatedIdentity {
   userId: string;
@@ -69,6 +82,7 @@ export function initFirebaseAdmin(): void {
 
   if (projectId && clientEmail && privateKey) {
     try {
+      const { getApps, initializeApp, cert } = getFirebaseAdminAppModule();
       if (getApps().length === 0) {
         initializeApp({
           credential: cert({
@@ -98,6 +112,7 @@ export async function verifyAuthToken(
   if (!firebaseInitialized) throw new Error('AUTHENTICATION_UNAVAILABLE');
 
   try {
+    const { getAuth } = getFirebaseAdminAuthModule();
     const decoded = await getAuth().verifyIdToken(token);
     const isGuest = decoded.firebase?.sign_in_provider === 'anonymous';
     const scopedUserId = toPublicPlayerId(decoded.uid);

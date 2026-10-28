@@ -44,7 +44,7 @@ export class AuthService {
     if (typeof window === 'undefined') return;
     // Initialize the listener so Firebase can restore a previous session.
     // A later sign-in attempt can retry if the server is temporarily offline.
-    void this.ensureFirebaseInitialized().catch(() => {});
+    void this.ensureFirebaseInitialized().catch(() => undefined);
   }
 
   /**

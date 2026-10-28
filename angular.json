@@ -34,7 +34,17 @@
             "outputMode": "server",
             "ssr": {
               "entry": "client/src/server.ts"
-            }
+            },
+            "externalDependencies": [
+              "@google/genai",
+              "firebase-admin",
+              "firebase-admin/app",
+              "firebase-admin/auth",
+              "pg",
+              "socket.io",
+              "express",
+              "cors"
+            ]
           },
           "configurations": {
             "production": {
@@ -55,7 +65,17 @@
             "development": {
               "optimization": false,
               "extractLicenses": false,
-              "sourceMap": true
+              "sourceMap": true,
+              "externalDependencies": [
+                "@google/genai",
+                "firebase-admin",
+                "firebase-admin/app",
+                "firebase-admin/auth",
+                "pg",
+                "socket.io",
+                "express",
+                "cors"
+              ]
             }
           },
           "defaultConfiguration": "production"

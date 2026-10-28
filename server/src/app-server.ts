@@ -163,6 +163,11 @@ export function attachRealtimeGameServer(
     }
   };
 
+  roomManager.setAutoStateUpdateListener((room, state) => {
+    checkAndPersistGameOver(room, state);
+    io.to(room.roomId).emit('room:state_updated', state);
+  });
+
   io.on('connection', (socket) => {
     const userId = socket.data.userId as string;
     const defaultName = (socket.data.displayName as string) || 'Player';

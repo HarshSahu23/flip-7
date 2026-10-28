@@ -20,36 +20,36 @@ import { QueueWaitingCard } from './queue-waiting-card';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, MatIconModule, QueueWaitingCard],
   template: `
-    <div class="w-full h-full overflow-y-auto p-4 md:p-8 flex flex-col items-center select-none font-body">
-      <div class="w-full max-w-5xl space-y-6 my-auto">
+    <div class="w-full h-full overflow-y-auto p-3 sm:p-6 md:p-8 flex flex-col items-center select-none font-body">
+      <div class="w-full max-w-5xl space-y-5 sm:space-y-6 my-auto">
         <!-- Top Lobby Bar -->
-        <div class="flex flex-wrap items-center justify-between gap-4 bg-[#fffdf8] border border-[#e2bfb9] rounded-2xl px-5 py-3.5 shadow-xs">
-          <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-[#fffdf8] border border-[#e2bfb9] rounded-2xl px-4 sm:px-5 py-3 sm:py-3.5 shadow-xs">
+          <div class="flex items-center gap-2.5 sm:gap-3">
             <button
               type="button"
               (click)="backToHome.emit()"
-              class="px-3 py-1.5 rounded-lg bg-[#faf2ed] hover:bg-[#eee7e1] border border-[#e2bfb9] text-xs font-stamp font-bold text-[#1e1b18] flex items-center gap-1.5 cursor-pointer transition whitespace-nowrap shrink-0"
+              class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#faf2ed] hover:bg-[#eee7e1] border border-[#e2bfb9] text-xs font-stamp font-bold text-[#1e1b18] flex items-center gap-1.5 cursor-pointer transition whitespace-nowrap shrink-0"
             >
               <mat-icon class="text-sm">arrow_back</mat-icon>
               <span>Home</span>
             </button>
             <div>
-              <h1 class="font-display font-black text-lg text-[#1e1b18] tracking-tight">
+              <h1 class="font-display font-black text-base sm:text-lg text-[#1e1b18] tracking-tight">
                 Flip 7 Online Salon
               </h1>
-              <p class="text-[11px] text-[#5a413d] font-stamp">
+              <p class="text-[10px] sm:text-[11px] text-[#5a413d] font-stamp">
                 Private Rooms · Play With Friends · Find a Table
               </p>
             </div>
           </div>
 
           <!-- Right Actions: User Identity, Lifetime Stats & Tunnel Endpoint Override Gear -->
-          <div class="flex items-center gap-2.5">
+          <div class="flex flex-wrap items-center gap-2">
             @if (authService.currentUser(); as user) {
-              <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#faf2ed] border border-[#e2bfb9] text-xs">
+              <div class="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#faf2ed] border border-[#e2bfb9] text-xs">
                 <mat-icon class="text-sm text-[#ae291b]">{{ user.isGuest ? 'person_outline' : 'verified_user' }}</mat-icon>
-                <span class="font-display font-bold text-[#1e1b18]">{{ user.displayName }}</span>
-                <span class="text-[#8e706b] font-stamp text-[10px]">
+                <span class="font-display font-bold text-[#1e1b18] truncate max-w-[120px] sm:max-w-none">{{ user.displayName }}</span>
+                <span class="text-[#8e706b] font-stamp text-[10px] hidden xs:inline">
                   · {{ user.isGuest ? 'Guest' : 'Google Linked' }}
                 </span>
               </div>
@@ -58,7 +58,7 @@ import { QueueWaitingCard } from './queue-waiting-card';
                 <button
                   type="button"
                   (click)="onLinkGoogle()"
-                  class="px-3 py-1.5 rounded-lg bg-[#1d3557] hover:bg-[#152843] text-white text-xs font-stamp font-bold flex items-center gap-1.5 cursor-pointer transition whitespace-nowrap shrink-0"
+                  class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#1d3557] hover:bg-[#152843] text-white text-xs font-stamp font-bold flex items-center gap-1 cursor-pointer transition whitespace-nowrap shrink-0"
                   title="Link your Guest account to Google so you never lose progress"
                 >
                   <mat-icon class="text-sm">link</mat-icon>
@@ -69,7 +69,7 @@ import { QueueWaitingCard } from './queue-waiting-card';
               <button
                 type="button"
                 (click)="openLifetimeStats.emit()"
-                class="px-3 py-1.5 rounded-lg bg-[#faf2ed] hover:bg-[#eee7e1] border border-[#e2bfb9] text-xs font-stamp font-bold text-[#1e1b18] flex items-center gap-1.5 cursor-pointer transition whitespace-nowrap shrink-0"
+                class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#faf2ed] hover:bg-[#eee7e1] border border-[#e2bfb9] text-xs font-stamp font-bold text-[#1e1b18] flex items-center gap-1 cursor-pointer transition whitespace-nowrap shrink-0"
               >
                 <mat-icon class="text-sm text-[#2a9d8f]">military_tech</mat-icon>
                 <span>Career Stats</span>
@@ -110,7 +110,7 @@ import { QueueWaitingCard } from './queue-waiting-card';
                 <mat-icon class="text-sm text-[#ae291b]">cloud_sync</mat-icon>
                 <span>Cloudflare Quick Tunnel / Server Endpoint Override</span>
               </div>
-              <p class="text-[11px] text-[#5a413d]">
+              <p class="text-[11px] text-[#5a413d] break-all">
                 Active Socket.io Backend: <strong class="font-stamp text-[#1e1b18]">{{ runtimeConfig.serverEndpoint() }}</strong>
               </p>
               @if (endpointValidationError(); as epErr) {
@@ -119,7 +119,7 @@ import { QueueWaitingCard } from './queue-waiting-card';
                 </p>
               }
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
               <input
                 type="url"
                 [formControl]="endpointControl"
@@ -151,15 +151,15 @@ import { QueueWaitingCard } from './queue-waiting-card';
           </div>
         }
         @if (onlineSession.serverError(); as err) {
-          <div class="p-3.5 rounded-xl bg-[#ffdad6] border border-[#ba1a1a]/40 text-[#93000a] text-xs flex items-center justify-between">
+          <div class="p-3.5 rounded-xl bg-[#ffdad6] border border-[#ba1a1a]/40 text-[#93000a] text-xs flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 font-medium">
-              <mat-icon class="text-base">error_outline</mat-icon>
+              <mat-icon class="text-base shrink-0">error_outline</mat-icon>
               <span>{{ err }}</span>
             </div>
             <button
               type="button"
               (click)="onlineSession.clearError()"
-              class="text-xs font-stamp font-bold underline cursor-pointer"
+              class="text-xs font-stamp font-bold underline cursor-pointer shrink-0"
             >
               Dismiss
             </button>
@@ -168,12 +168,12 @@ import { QueueWaitingCard } from './queue-waiting-card';
 
         <!-- STEP 1: AUTHENTICATION GATE (If not signed in) -->
         @if (!authService.isAuthenticated()) {
-          <div class="max-w-xl mx-auto bg-[#fffdf8] border border-[#e2bfb9] rounded-2xl p-6 md:p-8 shadow-sm space-y-6">
+          <div class="max-w-xl mx-auto bg-[#fffdf8] border border-[#e2bfb9] rounded-2xl p-5 sm:p-8 shadow-sm space-y-6">
             <div class="text-center space-y-1.5">
               <div class="w-12 h-12 rounded-2xl bg-[#ae291b] text-white flex items-center justify-center mx-auto shadow-sm mb-2">
                 <mat-icon class="text-2xl">public</mat-icon>
               </div>
-              <h2 class="text-2xl font-display font-black text-[#1e1b18] tracking-tight">
+              <h2 class="text-xl sm:text-2xl font-display font-black text-[#1e1b18] tracking-tight">
                 Choose Your Table Identity
               </h2>
               <p class="text-xs text-[#5a413d] max-w-md mx-auto leading-relaxed">
@@ -225,14 +225,14 @@ import { QueueWaitingCard } from './queue-waiting-card';
           />
         } @else if (waitingRoomState(); as room) {
           <!-- STEP 2B: PRIVATE ROOM WAITING LOBBY -->
-          <div class="max-w-2xl mx-auto bg-[#fffdf8] border border-[#e2bfb9] rounded-2xl p-6 md:p-8 shadow-sm space-y-6 tabular-nums">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e2bfb9] pb-5">
+          <div class="max-w-2xl mx-auto bg-[#fffdf8] border border-[#e2bfb9] rounded-2xl p-4 sm:p-6 md:p-8 shadow-sm space-y-5 sm:space-y-6 tabular-nums">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e2bfb9] pb-4 sm:pb-5">
               <div>
                 <div class="text-xs font-stamp font-bold uppercase tracking-wider text-[#8e706b]">
                   Private Room Lobby · Target {{ room.config.targetPoints }} Pts
                 </div>
-                <div class="flex items-baseline gap-3 mt-1">
-                  <span class="text-4xl font-stamp font-black tracking-widest text-[#ae291b]">
+                <div class="flex flex-wrap items-baseline gap-2 sm:gap-3 mt-1">
+                  <span class="text-3xl sm:text-4xl font-stamp font-black tracking-widest text-[#ae291b]">
                     {{ room.roomId }}
                   </span>
                   <span class="text-xs font-stamp text-[#5a413d]">
@@ -245,7 +245,7 @@ import { QueueWaitingCard } from './queue-waiting-card';
                 <button
                   type="button"
                   (click)="copyInviteLink(room.roomId)"
-                  class="px-4 py-2.5 rounded-xl bg-[#faf2ed] hover:bg-[#eee7e1] border border-[#e2bfb9] text-[#1e1b18] font-display font-bold text-xs flex items-center gap-1.5 cursor-pointer transition whitespace-nowrap shrink-0"
+                  class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#faf2ed] hover:bg-[#eee7e1] border border-[#e2bfb9] text-[#1e1b18] font-display font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition whitespace-nowrap shrink-0"
                 >
                   <mat-icon class="text-sm text-[#ae291b]">{{ copiedInvite() ? 'check' : 'content_copy' }}</mat-icon>
                   <span>{{ copiedInvite() ? 'Invite Link Copied!' : 'Copy Invite Link' }}</span>
@@ -261,15 +261,15 @@ import { QueueWaitingCard } from './queue-waiting-card';
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 @for (p of room.players; track p.id; let idx = $index) {
                   <div class="p-3 rounded-xl bg-[#faf2ed] border border-[#e2bfb9] flex items-center justify-between">
-                    <div class="flex items-center gap-2.5">
+                    <div class="flex items-center gap-2.5 min-w-0">
                       <div
-                        class="w-8 h-8 rounded-full flex items-center justify-center text-white font-display font-black text-xs"
+                        class="w-8 h-8 rounded-full flex items-center justify-center text-white font-display font-black text-xs shrink-0"
                         [style.backgroundColor]="p.color"
                       >
                         {{ idx + 1 }}
                       </div>
-                      <div>
-                        <div class="font-display font-bold text-sm text-[#1e1b18]">
+                      <div class="min-w-0">
+                        <div class="font-display font-bold text-sm text-[#1e1b18] truncate">
                           {{ p.displayName }}
                           @if (p.id === room.hostPlayerId) {
                             <span class="text-[10px] font-stamp font-bold text-[#8b4c11]">· Host</span>
@@ -280,14 +280,14 @@ import { QueueWaitingCard } from './queue-waiting-card';
                         </div>
                       </div>
                     </div>
-                    <mat-icon class="text-base text-[#2a9d8f]">check_circle</mat-icon>
+                    <mat-icon class="text-base text-[#2a9d8f] shrink-0">check_circle</mat-icon>
                   </div>
                 }
               </div>
             </div>
 
             <!-- Lobby Footer Controls -->
-            <div class="pt-2 flex items-center justify-between gap-4">
+            <div class="pt-2 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
               <button
                 type="button"
                 (click)="onlineSession.leaveSession()"
@@ -301,13 +301,13 @@ import { QueueWaitingCard } from './queue-waiting-card';
                   type="button"
                   [disabled]="room.players.length < 2"
                   (click)="onlineSession.startPrivateRoomMatch()"
-                  class="px-6 py-3 rounded-xl bg-[#ae291b] hover:bg-[#d14230] text-white font-display font-black text-xs uppercase tracking-wider shadow-sm flex items-center gap-2 cursor-pointer transition disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
+                  class="px-6 py-3 rounded-xl bg-[#ae291b] hover:bg-[#d14230] text-white font-display font-black text-xs uppercase tracking-wider shadow-sm flex items-center justify-center gap-2 cursor-pointer transition disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
                 >
                   <mat-icon class="text-base">play_arrow</mat-icon>
                   <span>{{ room.players.length < 2 ? 'Waiting for 2nd Player...' : 'Start Match Now' }}</span>
                 </button>
               } @else {
-                <span class="text-xs font-stamp text-[#5a413d]">
+                <span class="text-xs font-stamp text-[#5a413d] text-center sm:text-right">
                   Waiting for room host to start the match...
                 </span>
               }
@@ -315,16 +315,16 @@ import { QueueWaitingCard } from './queue-waiting-card';
           </div>
         } @else {
           <!-- STEP 2C: MAIN ONLINE LOBBY (CREATE ROOM vs JOIN BY CODE vs MATCHMAKING QUEUE) -->
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 tabular-nums">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 tabular-nums">
             <!-- Left Card: Create a Private Room -->
-            <div class="bg-[#fffdf8] border border-[#e2bfb9] rounded-2xl p-6 shadow-xs flex flex-col justify-between space-y-6">
+            <div class="bg-[#fffdf8] border border-[#e2bfb9] rounded-2xl p-4 sm:p-6 shadow-xs flex flex-col justify-between space-y-5 sm:space-y-6">
               <div class="space-y-4">
                 <div class="flex items-center gap-3">
-                  <div class="w-10 h-10 rounded-xl bg-[#ae291b] text-white flex items-center justify-center shadow-xs">
+                  <div class="w-10 h-10 rounded-xl bg-[#ae291b] text-white flex items-center justify-center shadow-xs shrink-0">
                     <mat-icon class="text-xl">meeting_room</mat-icon>
                   </div>
                   <div>
-                    <h2 class="font-display font-black text-lg text-[#1e1b18] tracking-tight">
+                    <h2 class="font-display font-black text-base sm:text-lg text-[#1e1b18] tracking-tight">
                       Create a Private Room
                     </h2>
                     <p class="text-xs text-[#5a413d]">
@@ -338,7 +338,7 @@ import { QueueWaitingCard } from './queue-waiting-card';
                   <div class="text-[11px] font-stamp font-bold uppercase tracking-wider text-[#5a413d]">
                     Target Winning Points
                   </div>
-                  <div class="grid grid-cols-4 gap-2">
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     @for (pts of [100, 150, 200, 300]; track pts) {
                       <button
                         type="button"
@@ -379,7 +379,7 @@ import { QueueWaitingCard } from './queue-waiting-card';
               <button
                 type="button"
                 (click)="onCreateRoom()"
-                class="w-full py-3.5 px-5 rounded-xl bg-[#ae291b] hover:bg-[#d14230] text-white font-display font-black text-xs uppercase tracking-wider shadow-sm flex items-center justify-center gap-2 cursor-pointer transition whitespace-nowrap"
+                class="w-full py-3.5 px-4 sm:px-5 rounded-xl bg-[#ae291b] hover:bg-[#d14230] text-white font-display font-black text-xs uppercase tracking-wider shadow-sm flex items-center justify-center gap-2 cursor-pointer transition whitespace-nowrap"
               >
                 <mat-icon class="text-base">add_circle</mat-icon>
                 <span>Create Private Room ({{ selectedTargetPoints() }} Pts · {{ selectedMaxPlayers() }}P)</span>
@@ -387,15 +387,15 @@ import { QueueWaitingCard } from './queue-waiting-card';
             </div>
 
             <!-- Right Card: Join a Match (By Code OR Matchmaking Queue) -->
-            <div class="bg-[#fffdf8] border border-[#e2bfb9] rounded-2xl p-6 shadow-xs flex flex-col justify-between space-y-6">
+            <div class="bg-[#fffdf8] border border-[#e2bfb9] rounded-2xl p-4 sm:p-6 shadow-xs flex flex-col justify-between space-y-5 sm:space-y-6">
               <!-- Option A: Enter 6-Character Room Code -->
               <div class="space-y-3">
                 <div class="flex items-center gap-3">
-                  <div class="w-10 h-10 rounded-xl bg-[#1d3557] text-white flex items-center justify-center shadow-xs">
+                  <div class="w-10 h-10 rounded-xl bg-[#1d3557] text-white flex items-center justify-center shadow-xs shrink-0">
                     <mat-icon class="text-xl">vpn_key</mat-icon>
                   </div>
                   <div>
-                    <h2 class="font-display font-black text-lg text-[#1e1b18] tracking-tight">
+                    <h2 class="font-display font-black text-base sm:text-lg text-[#1e1b18] tracking-tight">
                       Join by Room Code
                     </h2>
                     <p class="text-xs text-[#5a413d]">
@@ -404,7 +404,7 @@ import { QueueWaitingCard } from './queue-waiting-card';
                   </div>
                 </div>
 
-                <div class="flex items-center gap-2">
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                   <input
                     type="text"
                     [formControl]="roomCodeControl"
@@ -428,11 +428,11 @@ import { QueueWaitingCard } from './queue-waiting-card';
               <!-- Option B: Find Match (Bucket Matchmaking Queue) -->
               <div class="space-y-3">
                 <div class="flex items-center gap-3">
-                  <div class="w-10 h-10 rounded-xl bg-[#2a9d8f] text-white flex items-center justify-center shadow-xs">
+                  <div class="w-10 h-10 rounded-xl bg-[#2a9d8f] text-white flex items-center justify-center shadow-xs shrink-0">
                     <mat-icon class="text-xl">groups</mat-icon>
                   </div>
                   <div>
-                    <h2 class="font-display font-black text-lg text-[#1e1b18] tracking-tight">
+                    <h2 class="font-display font-black text-base sm:text-lg text-[#1e1b18] tracking-tight">
                       Find Match (Matchmaking Queue)
                     </h2>
                     <p class="text-xs text-[#5a413d]">
@@ -444,7 +444,7 @@ import { QueueWaitingCard } from './queue-waiting-card';
                 <button
                   type="button"
                   (click)="onJoinQueue()"
-                  class="w-full py-3.5 px-5 rounded-xl bg-[#2a9d8f] hover:bg-[#238579] text-white font-display font-black text-xs uppercase tracking-wider shadow-sm flex items-center justify-center gap-2 cursor-pointer transition whitespace-nowrap"
+                  class="w-full py-3.5 px-4 sm:px-5 rounded-xl bg-[#2a9d8f] hover:bg-[#238579] text-white font-display font-black text-xs uppercase tracking-wider shadow-sm flex items-center justify-center gap-2 cursor-pointer transition whitespace-nowrap"
                 >
                   <mat-icon class="text-base">search</mat-icon>
                   <span>Join Matchmaking Queue ({{ selectedTargetPoints() }} Pts · {{ selectedMaxPlayers() }}P)</span>

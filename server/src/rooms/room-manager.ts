@@ -9,10 +9,21 @@ export class RoomManager {
   public readonly maxActiveRooms: number;
   private rooms = new Map<string, GameRoom>();
   private gcTimer: ReturnType<typeof setInterval> | null = null;
+  private onAutoStateUpdate: ((room: GameRoom, state: import('@flip7/shared').PublicRoomState) => void) | null = null;
 
-  constructor(maxActiveRooms = Number(process.env['MAX_ACTIVE_ROOMS'] || 100)) {
+  constructor(
+    maxActiveRooms = Number(process.env['MAX_ACTIVE_ROOMS'] || 100),
+    onAutoStateUpdate?: (room: GameRoom, state: import('@flip7/shared').PublicRoomState) => void
+  ) {
     this.maxActiveRooms = maxActiveRooms;
+    this.onAutoStateUpdate = onAutoStateUpdate ?? null;
     this.startGarbageCollector();
+  }
+
+  public setAutoStateUpdateListener(
+    listener: (room: GameRoom, state: import('@flip7/shared').PublicRoomState) => void
+  ): void {
+    this.onAutoStateUpdate = listener;
   }
 
   public canCreateRoom(): boolean {
@@ -54,6 +65,7 @@ export class RoomManager {
       targetPoints: options.targetPoints,
       maxPlayers: options.maxPlayers,
       hostPlayerId: options.hostPlayerId,
+      onAutoStateUpdate: this.onAutoStateUpdate ?? undefined,
     });
 
     this.rooms.set(roomId, room);
@@ -61,7 +73,12 @@ export class RoomManager {
   }
 
   public deleteRoom(roomId: string): void {
-    this.rooms.delete(roomId.toUpperCase());
+    const key = roomId.toUpperCase();
+    const existing = this.rooms.get(key);
+    if (existing) {
+      existing.dispose();
+      this.rooms.delete(key);
+    }
   }
 
   private generateUniqueRoomCode(): string {
@@ -95,14 +112,17 @@ export class RoomManager {
       for (const [roomId, room] of this.rooms.entries()) {
         const state = room.getPublicState();
         if (state.players.length === 0) {
+          room.dispose();
           this.rooms.delete(roomId);
           continue;
         }
         if (now - room.lastActivityAt > IDLE_LIMIT_MS) {
+          room.dispose();
           this.rooms.delete(roomId);
           continue;
         }
         if (room.allDisconnectedAt !== null && now - room.allDisconnectedAt > DISCONNECT_LIMIT_MS) {
+          room.dispose();
           this.rooms.delete(roomId);
         }
       }

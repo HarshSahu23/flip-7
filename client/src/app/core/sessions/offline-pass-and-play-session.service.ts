@@ -17,6 +17,7 @@ export interface OfflineMatchArchiveEntry {
 export class OfflinePassAndPlaySessionService extends GameSessionAdapter {
   private engine: Flip7GameEngine | null = null;
   private readonly _roomState = signal<PublicRoomState | null>(null);
+  private flipThreeAutoTimer: ReturnType<typeof setTimeout> | null = null;
 
   public readonly roomState = this._roomState.asReadonly();
 
@@ -29,10 +30,36 @@ export class OfflinePassAndPlaySessionService extends GameSessionAdapter {
     return state?.currentTurnPlayerId ?? null;
   });
 
+  private clearFlipThreeTimer(): void {
+    if (this.flipThreeAutoTimer) {
+      clearTimeout(this.flipThreeAutoTimer);
+      this.flipThreeAutoTimer = null;
+    }
+  }
+
+  private scheduleAutoFlipThreeIfNeeded(state: PublicRoomState): void {
+    this.clearFlipThreeTimer();
+    if (
+      state.status === 'IN_PROGRESS' &&
+      state.flipThreeActive &&
+      state.flipThreeActive.remainingDraws > 0
+    ) {
+      this.flipThreeAutoTimer = setTimeout(() => {
+        this.flipThreeAutoTimer = null;
+        if (!this.engine) return;
+        const nextState = this.engine.hit();
+        this._roomState.set(nextState);
+        this.checkArchiveMatch(nextState);
+        this.scheduleAutoFlipThreeIfNeeded(nextState);
+      }, 950);
+    }
+  }
+
   public startPassAndPlayMatch(config: {
     players: { name: string; color: string; avatarSeed: string }[];
     targetScore: number;
   }): void {
+    this.clearFlipThreeTimer();
     const initialPlayers = config.players.map((p, idx) => ({
       id: `local_p_${idx + 1}`,
       displayName: p.name,
@@ -52,13 +79,17 @@ export class OfflinePassAndPlaySessionService extends GameSessionAdapter {
 
     const startedState = this.engine.startRound(false);
     this._roomState.set(startedState);
+    this.scheduleAutoFlipThreeIfNeeded(startedState);
   }
 
   public override hit(): void {
     if (!this.engine) return;
+    const cur = this._roomState();
+    if (cur?.flipThreeActive) return;
     const nextState = this.engine.hit();
     this._roomState.set(nextState);
     this.checkArchiveMatch(nextState);
+    this.scheduleAutoFlipThreeIfNeeded(nextState);
   }
 
   public override bank(): void {
@@ -66,6 +97,7 @@ export class OfflinePassAndPlaySessionService extends GameSessionAdapter {
     const nextState = this.engine.bank();
     this._roomState.set(nextState);
     this.checkArchiveMatch(nextState);
+    this.scheduleAutoFlipThreeIfNeeded(nextState);
   }
 
   public override selectActionTarget(targetPlayerId: string): void {
@@ -73,21 +105,27 @@ export class OfflinePassAndPlaySessionService extends GameSessionAdapter {
     const nextState = this.engine.selectActionTarget(targetPlayerId);
     this._roomState.set(nextState);
     this.checkArchiveMatch(nextState);
+    this.scheduleAutoFlipThreeIfNeeded(nextState);
   }
 
   public override startNextRound(): void {
     if (!this.engine) return;
+    this.clearFlipThreeTimer();
     const nextState = this.engine.startRound(true);
     this._roomState.set(nextState);
+    this.scheduleAutoFlipThreeIfNeeded(nextState);
   }
 
   public override restartMatch(): void {
     if (!this.engine) return;
+    this.clearFlipThreeTimer();
     const nextState = this.engine.restartMatch();
     this._roomState.set(nextState);
+    this.scheduleAutoFlipThreeIfNeeded(nextState);
   }
 
   public override leaveSession(): void {
+    this.clearFlipThreeTimer();
     this.engine = null;
     this._roomState.set(null);
   }

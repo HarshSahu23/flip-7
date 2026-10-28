@@ -11,6 +11,9 @@ export class GameRoom {
   private engine: Flip7GameEngine;
   private playerEmails = new Map<string, string | null>();
   private hasPersistedGameOver = false;
+  private turnTimer: ReturnType<typeof setTimeout> | null = null;
+  private flipThreeTimer: ReturnType<typeof setTimeout> | null = null;
+  private onAutoStateUpdate: ((room: GameRoom, state: PublicRoomState) => void) | null = null;
 
   constructor(options: {
     roomId: string;
@@ -18,9 +21,11 @@ export class GameRoom {
     targetPoints: number;
     maxPlayers: number;
     hostPlayerId: string;
+    onAutoStateUpdate?: (room: GameRoom, state: PublicRoomState) => void;
   }) {
     this.roomId = options.roomId;
     this.mode = options.mode;
+    this.onAutoStateUpdate = options.onAutoStateUpdate ?? null;
 
     // Use crypto.randomInt for authoritative server-side Fisher-Yates shuffle
     this.engine = new Flip7GameEngine(
@@ -33,6 +38,64 @@ export class GameRoom {
       },
       (maxExclusive) => crypto.randomInt(0, maxExclusive)
     );
+  }
+
+  public setAutoStateUpdateListener(
+    listener: (room: GameRoom, state: PublicRoomState) => void
+  ): void {
+    this.onAutoStateUpdate = listener;
+  }
+
+  public dispose(): void {
+    this.clearTimers();
+  }
+
+  private clearTimers(): void {
+    if (this.turnTimer) {
+      clearTimeout(this.turnTimer);
+      this.turnTimer = null;
+    }
+    if (this.flipThreeTimer) {
+      clearTimeout(this.flipThreeTimer);
+      this.flipThreeTimer = null;
+    }
+  }
+
+  /**
+   * Synchronizes server-side timers with current room state:
+   * 1. If Flip Three is active, automatically deals the 3 cards one by one (every 950ms) and stops if busted.
+   * 2. Otherwise, if a turn deadline is set (30s online timer), schedules auto-bank on timeout.
+   */
+  public syncTimers(): void {
+    this.clearTimers();
+    const state = this.engine.getPublicState();
+
+    if (state.status === 'IN_PROGRESS' && state.flipThreeActive && state.flipThreeActive.remainingDraws > 0) {
+      const targetId = state.flipThreeActive.targetPlayerId;
+      this.flipThreeTimer = setTimeout(() => {
+        this.flipThreeTimer = null;
+        this.touch();
+        const nextState = this.engine.hit(targetId);
+        this.onAutoStateUpdate?.(this, nextState);
+        this.syncTimers();
+      }, 950);
+      return;
+    }
+
+    if (
+      state.turnDeadlineAt &&
+      ((state.status === 'IN_PROGRESS' && !state.flipThreeActive) ||
+        state.status === 'AWAITING_ACTION_TARGET')
+    ) {
+      const delayMs = Math.max(250, state.turnDeadlineAt - Date.now());
+      this.turnTimer = setTimeout(() => {
+        this.turnTimer = null;
+        this.touch();
+        const nextState = this.engine.handleTurnTimeout();
+        this.onAutoStateUpdate?.(this, nextState);
+        this.syncTimers();
+      }, delayMs);
+    }
   }
 
   public touch(): void {
@@ -108,13 +171,16 @@ export class GameRoom {
     }
     this.hasPersistedGameOver = false;
     const state = this.engine.startRound(false);
+    this.syncTimers();
     return { ok: true, state };
   }
 
   public startMatchmakingGame(): PublicRoomState {
     this.touch();
     this.hasPersistedGameOver = false;
-    return this.engine.startRound(false);
+    const state = this.engine.startRound(false);
+    this.syncTimers();
+    return state;
   }
 
   /**
@@ -130,7 +196,15 @@ export class GameRoom {
         state: current,
       };
     }
+    if (current.flipThreeActive) {
+      return {
+        ok: false,
+        error: 'Flip Three cards are being dealt automatically.',
+        state: current,
+      };
+    }
     const nextState = this.engine.hit(userId);
+    this.syncTimers();
     return { ok: true, state: nextState };
   }
 
@@ -155,6 +229,7 @@ export class GameRoom {
       };
     }
     const nextState = this.engine.bank(userId);
+    this.syncTimers();
     return { ok: true, state: nextState };
   }
 
@@ -176,6 +251,7 @@ export class GameRoom {
       };
     }
     const nextState = this.engine.selectActionTarget(targetPlayerId, userId);
+    this.syncTimers();
     return { ok: true, state: nextState };
   }
 
@@ -189,6 +265,7 @@ export class GameRoom {
       return { ok: false, error: 'Not a member of this room.', state: current };
     }
     const nextState = this.engine.startRound(true);
+    this.syncTimers();
     return { ok: true, state: nextState };
   }
 
@@ -203,6 +280,7 @@ export class GameRoom {
     }
     this.hasPersistedGameOver = false;
     const nextState = this.engine.restartMatch();
+    this.syncTimers();
     return { ok: true, state: nextState };
   }
 }

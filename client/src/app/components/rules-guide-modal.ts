@@ -6,23 +6,23 @@ import { MatIconModule } from '@angular/material/icon';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatIconModule],
   template: `
-    <div class="fixed inset-0 z-50 bg-[#1e1b18]/60 backdrop-blur-sm flex items-center justify-center p-4 select-none font-body">
-      <div class="w-full max-w-2xl bg-[#fff8f4] border border-[#e2bfb9] rounded-2xl shadow-[0_20px_50px_rgba(30,27,24,0.3)] overflow-hidden flex flex-col max-h-[90vh]">
+    <div class="fixed inset-0 z-50 bg-[#1e1b18]/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 select-none font-body">
+      <div class="w-full max-w-2xl bg-[#fff8f4] border border-[#e2bfb9] rounded-2xl shadow-[0_20px_50px_rgba(30,27,24,0.3)] overflow-hidden flex flex-col max-h-[92dvh]">
         <!-- Header -->
-        <div class="px-6 py-5 border-b border-[#e2bfb9] bg-[#faf2ed] flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-[#ae291b] text-white flex items-center justify-center shadow-md">
-              <mat-icon class="text-2xl">menu_book</mat-icon>
+        <div class="px-4 sm:px-6 py-4 sm:py-5 border-b border-[#e2bfb9] bg-[#faf2ed] flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#ae291b] text-white flex items-center justify-center shadow-md shrink-0">
+              <mat-icon class="text-xl sm:text-2xl">menu_book</mat-icon>
             </div>
-            <div>
-              <h2 class="text-lg font-display font-black text-[#1e1b18] tracking-tight uppercase">Official Flip 7 Rules Guide (Edition 3.1)</h2>
-              <p class="text-xs text-[#5a413d] font-stamp">Strict official ruleset & scoring mechanics</p>
+            <div class="min-w-0">
+              <h2 class="text-sm sm:text-lg font-display font-black text-[#1e1b18] tracking-tight uppercase truncate">Official Flip 7 Rules Guide (Edition 3.1)</h2>
+              <p class="text-[11px] sm:text-xs text-[#5a413d] font-stamp truncate">Strict official ruleset & scoring mechanics</p>
             </div>
           </div>
           <button
             type="button"
             (click)="dismiss.emit()"
-            class="p-2 rounded-xl text-[#8e706b] hover:text-[#1e1b18] hover:bg-[#eee7e1] transition cursor-pointer"
+            class="p-2 rounded-xl text-[#8e706b] hover:text-[#1e1b18] hover:bg-[#eee7e1] transition cursor-pointer shrink-0"
             aria-label="Close rules"
           >
             <mat-icon class="text-lg">close</mat-icon>
@@ -30,7 +30,7 @@ import { MatIconModule } from '@angular/material/icon';
         </div>
 
         <!-- Rules Content -->
-        <div class="p-6 overflow-y-auto space-y-5 text-sm text-[#1e1b18] bg-[#fff8f4]">
+        <div class="p-4 sm:p-6 overflow-y-auto space-y-4 sm:space-y-5 text-sm text-[#1e1b18] bg-[#fff8f4]">
           <!-- 1. Objective -->
           <div class="space-y-1.5 p-3 rounded-xl bg-[#fffdf8] border border-[#e2bfb9]">
             <h3 class="font-display font-black text-[#ae291b] uppercase text-xs tracking-wider flex items-center gap-1.5">
@@ -50,26 +50,26 @@ import { MatIconModule } from '@angular/material/icon';
             </h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
               <div class="p-2.5 rounded-lg bg-[#faf2ed] border border-[#e2bfb9]/70 flex items-start gap-2.5">
-                <img src="cards/num_7.png" alt="Card 7" referrerpolicy="no-referrer" class="w-10 h-16 rounded shadow-xs shrink-0 object-cover" />
+                <img src="cards/mini/num_7.png" alt="Card 7" referrerpolicy="no-referrer" class="w-10 h-16 rounded shadow-xs shrink-0 object-cover" />
                 <div>
                   <strong class="text-[#1e1b18] font-bold">79 Number Cards (0 to 12):</strong>
                   <p class="text-[#5a413d] text-[11px] mt-0.5">Card value equals its quantity: 0 (x1), 1 (x1), 2 (x2)... 12 (x12). Number 7 has 7 copies!</p>
                 </div>
               </div>
               <div class="p-2.5 rounded-lg bg-[#faf2ed] border border-[#e2bfb9]/70 flex items-start gap-2.5">
-                <img src="cards/action_second_chance.png" alt="Second Chance" referrerpolicy="no-referrer" class="w-10 h-16 rounded shadow-xs shrink-0 object-cover" />
+                <img src="cards/mini/action_second_chance.png" alt="Second Chance" referrerpolicy="no-referrer" class="w-10 h-16 rounded shadow-xs shrink-0 object-cover" />
                 <div>
                   <strong class="text-[#1e1b18] font-bold">9 Action Cards:</strong>
                   <ul class="text-[#5a413d] text-[11px] mt-0.5 space-y-0.5">
-                    <li>&bull; <strong>Second Chance (x3):</strong> Shields duplicate bust.</li>
-                    <li>&bull; <strong>Freeze (x3):</strong> Forces chosen player to stay.</li>
-                    <li>&bull; <strong>Flip Three (x3):</strong> Forces player to flip 3 cards.</li>
+                    <li>&bull; <strong>Second Chance (x3):</strong> Adds a 2nd heart shield against duplicate bust.</li>
+                    <li>&bull; <strong>Freeze (x3):</strong> Ices a chosen player and banks their round points.</li>
+                    <li>&bull; <strong>Flip Three (x3):</strong> Automatically deals 3 cards one by one to chosen target.</li>
                   </ul>
                 </div>
               </div>
             </div>
             <div class="p-2.5 rounded-lg bg-[#faf2ed] border border-[#e2bfb9]/70 text-xs flex items-center gap-3">
-              <img src="cards/mod_plus_10.png" alt="+10 Modifier" referrerpolicy="no-referrer" class="w-8 h-12 rounded shadow-xs shrink-0 object-cover" />
+              <img src="cards/mini/mod_plus_10.png" alt="+10 Modifier" referrerpolicy="no-referrer" class="w-8 h-12 rounded shadow-xs shrink-0 object-cover" />
               <div>
                 <strong class="text-[#1e1b18]">6 Modifier Cards:</strong>
                 <span class="text-[#5a413d] ml-1">Bonus cards (<strong class="text-[#2a9d8f]">+2, +4, +6, +8, +10</strong>) add points. Multiplier (<strong class="text-[#ae291b]">x2</strong>) doubles number card sum!</span>

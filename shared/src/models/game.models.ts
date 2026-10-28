@@ -105,6 +105,7 @@ export interface PublicRoomState {
   actionFeed: ActionFeedEntry[];
   roundHistory: RoundHistoryEntry[];
   winnerId: string | null;
+  turnDeadlineAt?: number | null;
 }
 
 export interface CardCountStat {
