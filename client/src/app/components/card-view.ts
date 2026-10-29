@@ -1,33 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { Card } from '@flip7/shared';
 import { MatIconModule } from '@angular/material/icon';
-import { CardPreloaderService } from '../game/card-preloader.service';
-
-// Set of card keys that have pre-rendered PNG files in /public/cards and /public/cards/mini
-const PNG_AVAILABLE_KEYS = new Set<string>([
-  'NUM_0',
-  'NUM_1',
-  'NUM_2',
-  'NUM_3',
-  'NUM_4',
-  'NUM_5',
-  'NUM_6',
-  'NUM_7',
-  'NUM_8',
-  'NUM_9',
-  'NUM_10',
-  'NUM_11',
-  'NUM_12',
-  'ACT_SECOND_CHANCE',
-  'ACT_FREEZE',
-  'ACT_FLIP_THREE',
-  'MOD_PLUS_2',
-  'MOD_PLUS_4',
-  'MOD_PLUS_6',
-  'MOD_PLUS_8',
-  'MOD_PLUS_10',
-  'MOD_X2',
-]);
+import { CardPreloaderService, cardImagePath } from '../game/card-preloader.service';
 
 @Component({
   selector: 'app-card-view',
@@ -36,7 +10,7 @@ const PNG_AVAILABLE_KEYS = new Set<string>([
   template: `
     @if (card() || isBack()) {
       <div
-        class="relative select-none rounded-lg sm:rounded-xl transition-all duration-200 overflow-hidden shrink-0 bg-[#fffdf8]"
+        class="relative select-none rounded-lg sm:rounded-xl overflow-hidden shrink-0 bg-[#fffdf8]"
         [class]="containerClasses()"
       >
         @if (imageSrc() && failedSrc() !== rawImagePath()) {
@@ -135,38 +109,9 @@ export class CardView {
   });
 
   rawImagePath = computed(() => {
-    const prefix = this.isMiniSize() ? 'cards/mini/' : 'cards/';
-
-    if (this.isBack()) {
-      return `${prefix}card_back.png`;
-    }
-    const c = this.card();
-    if (!c) return '';
-
-    if (!PNG_AVAILABLE_KEYS.has(c.key)) {
-      return '';
-    }
-
-    if (c.category === 'NUMBER' && typeof c.numberValue === 'number') {
-      return `${prefix}num_${c.numberValue}.png`;
-    }
-
-    if (c.category === 'ACTION') {
-      if (c.actionType === 'SECOND_CHANCE') return `${prefix}action_second_chance.png`;
-      if (c.actionType === 'FREEZE') return `${prefix}action_freeze.png`;
-      if (c.actionType === 'FLIP_THREE') return `${prefix}action_flip_three.png`;
-    }
-
-    if (c.category === 'MODIFIER') {
-      if (c.modifierType === '+2') return `${prefix}mod_plus_2.png`;
-      if (c.modifierType === '+4') return `${prefix}mod_plus_4.png`;
-      if (c.modifierType === '+6') return `${prefix}mod_plus_6.png`;
-      if (c.modifierType === '+8') return `${prefix}mod_plus_8.png`;
-      if (c.modifierType === '+10') return `${prefix}mod_plus_10.png`;
-      if (c.modifierType === 'x2') return `${prefix}mod_times_2.png`;
-    }
-
-    return '';
+    if (this.isBack()) return `cards/${this.isMiniSize() ? 'mini/' : ''}card_back.png`;
+    const card = this.card();
+    return card ? cardImagePath(card, this.isMiniSize()) : '';
   });
 
   imageSrc = computed(() => {
@@ -186,9 +131,9 @@ export class CardView {
 
   containerDimensions = computed(() => {
     const s = this.size();
-    if (s === 'xs') return 'w-[42px] h-[65px] sm:w-[46px] sm:h-[71px]';
-    if (s === 'small') return 'w-[48px] h-[74px] sm:w-[52px] sm:h-[81px]';
-    if (s === 'large') return 'w-[140px] h-[217px] sm:w-[175px] sm:h-[272px] md:w-[185px] md:h-[287px]';
+    if (s === 'xs') return 'w-[42px] h-[65px]';
+    if (s === 'small') return 'w-[48px] h-[74px]';
+    if (s === 'large') return 'table-card-large';
     return 'w-[76px] h-[118px] sm:w-[84px] sm:h-[130px]';
   });
 

@@ -1,5 +1,9 @@
 <div
-  class="relative w-screen h-dvh overflow-hidden flex flex-col bg-tabletop-linen text-[#1e1b18] select-none font-body"
+  class="game-shell relative w-full h-dvh overflow-hidden flex flex-col bg-tabletop-linen text-[#1e1b18] select-none font-body"
+  [attr.data-motion]="motion.preference()"
+  [style.--card-flip-duration]="timing.flip + 'ms'"
+  [style.--hand-slide-duration]="timing.hand + 'ms'"
+  [style.--bust-duration]="timing.bust + 'ms'"
   [class.animate-screen-shake]="isScreenShaking()"
 >
   <!-- Red Flash Overlay for Bust VFX -->
@@ -37,7 +41,7 @@
 
     <!-- Zone 2: Navigation / Active Session Context -->
     @if (isBoardActive() && roomState(); as state) {
-      <div class="hidden md:flex items-center gap-6 text-xs text-[#5a413d] tabular-nums">
+      <div class="hidden xl:flex items-center gap-6 text-xs text-[#5a413d] tabular-nums">
         <span class="whitespace-nowrap shrink-0">
           Mode: <strong class="text-[#1e1b18] font-display">{{ state.mode === 'OFFLINE' ? 'Pass & Play' : 'Room ' + state.roomId }}</strong>
         </span>
@@ -96,16 +100,30 @@
         <button
           type="button"
           (click)="showRulesModal.set(true)"
+          aria-label="Rules"
           class="md:hidden px-2.5 py-1.5 rounded-lg bg-[#faf2ed] hover:bg-[#eee7e1] border border-[#e2bfb9] text-xs font-stamp font-bold text-[#5a413d] flex items-center gap-1 cursor-pointer transition whitespace-nowrap shrink-0"
         >
           <mat-icon class="text-sm">menu_book</mat-icon>
-          <span>Rules</span>
+          <span class="hidden min-[360px]:inline">Rules</span>
         </button>
       }
 
       <button
         type="button"
+        (click)="motion.toggle()"
+        [attr.aria-label]="motion.reduced() ? 'Enable full animations' : 'Reduce animations'"
+        [attr.aria-pressed]="!motion.reduced()"
+        [title]="motion.reduced() ? 'Reduced motion is active. Click for full card animations.' : 'Full card animations are active. Click to reduce motion.'"
+        class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#faf2ed] hover:bg-[#eee7e1] border border-[#e2bfb9] text-xs font-stamp font-bold text-[#1e1b18] flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0"
+      >
+        <mat-icon class="text-sm">{{ motion.reduced() ? 'motion_photos_off' : 'animation' }}</mat-icon>
+        <span class="hidden lg:inline">{{ motion.reduced() ? 'Motion Reduced' : 'Motion On' }}</span>
+      </button>
+
+      <button
+        type="button"
         (click)="toggleSound()"
+        [attr.aria-label]="isMuted() ? 'Unmute audio' : 'Mute audio'"
         class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#faf2ed] hover:bg-[#eee7e1] border border-[#e2bfb9] text-xs font-stamp font-bold text-[#1e1b18] flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0"
       >
         <mat-icon class="text-sm">{{ isMuted() ? 'volume_off' : 'volume_up' }}</mat-icon>
@@ -119,7 +137,7 @@
   <!-- ======================================================================= -->
   @if (isBoardActive() && roomState(); as state) {
     <!-- Sub-toolbar for Analytics, Action Feed, History, and Room Invite -->
-    <div class="px-3 sm:px-6 py-2 bg-[#faf2ed]/85 border-b border-[#e2bfb9]/60 flex flex-wrap items-center justify-between gap-2 shrink-0 z-10 tabular-nums">
+    <div class="table-toolbar px-3 sm:px-6 py-2 bg-[#faf2ed]/85 border-b border-[#e2bfb9]/60 flex flex-wrap items-center justify-between gap-2 shrink-0 z-10 tabular-nums">
       <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs text-[#5a413d]">
         @if (state.mode !== 'OFFLINE') {
           <span class="font-stamp font-bold text-[#1e1b18]">ROOM {{ state.roomId }}</span>
@@ -177,13 +195,14 @@
         <button
           type="button"
           (click)="toggleDrawer('history')"
+          aria-label="History"
           class="px-2 sm:px-3 py-1 rounded-lg border text-[11px] sm:text-xs font-stamp font-bold transition flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
           [class]="activeDrawer() === 'history' 
             ? 'bg-[#2a9d8f] text-white border-[#2a9d8f]' 
             : 'bg-[#fffdf8] hover:bg-[#eee7e1] border-[#e2bfb9] text-[#1e1b18]'"
         >
           <mat-icon class="text-sm">leaderboard</mat-icon>
-          <span>History</span>
+          <span class="hidden min-[360px]:inline">History</span>
         </button>
 
         <button
@@ -209,12 +228,12 @@
     </div>
 
     <!-- MAIN TABLE CONTENT -->
-    <main class="table-board flex-1 flex flex-col justify-between p-3 sm:p-4 md:p-6 overflow-y-auto relative tabular-nums">
+    <main class="table-board flex-1 flex flex-col p-3 sm:p-4 md:p-6 overflow-y-auto relative tabular-nums">
       <!-- DEALER & ACTIVE CARD ZONE (Top Center Stage) -->
-      <div class="table-stage flex flex-wrap md:flex-nowrap items-center justify-center md:justify-between gap-4 sm:gap-6 max-w-5xl mx-auto w-full my-auto shrink-0 py-1 sm:py-2">
+      <div class="table-stage">
         <!-- Left: 3D Stacked Deck with Authentic Card Back (No Redundant Overlay Label) -->
-        <div class="flex flex-col items-center">
-          <div class="relative w-[84px] h-[130px] sm:w-[100px] sm:h-[155px] perspective-1000 group">
+        <div class="deck-zone flex flex-col items-center">
+          <div #deckPile class="deck-pile relative perspective-1000">
             <div class="absolute inset-0 bg-[#e0d9d3] rounded-xl border border-[#8e706b]/40 shadow-sm translate-y-2 translate-x-2"></div>
             <div class="absolute inset-0 bg-[#eee7e1] rounded-xl border border-[#8e706b]/50 shadow-sm translate-y-1 translate-x-1"></div>
 
@@ -238,36 +257,24 @@
           </span>
         </div>
 
-        <!-- Center: Active Card Reveal Area with 3D Flip From Left Deck to Open Stack -->
-        <div class="flex flex-col items-center justify-center">
-          @if (displayedActiveCard(); as card) {
-            <div class="relative perspective-1000">
-              <div
-                class="relative transform-style-3d"
-                [class.animate-deck-to-open-flip]="isCenterCardFlipping()"
-              >
-                <!-- Front Face (Revealed Card) -->
-                <div class="backface-hidden">
-                  <app-card-view [card]="card" size="large" />
-                </div>
-
-                <!-- Back Face (Shown while flipping from Left Deck to Middle Open Stack) -->
-                <div class="absolute inset-0 backface-hidden rotate-y-180 pointer-events-none">
-                  <app-card-view [isBack]="true" size="large" />
-                </div>
+        <!-- Stable slot: each draw gets its own animation element, with no restart timeout. -->
+        <div class="open-zone flex flex-col items-center justify-center min-w-0">
+          <div #openCardSlot class="open-card-slot perspective-1000">
+            @if (roomState()?.activeCard; as card) {
+              <app-card-view [card]="card" size="large" />
+            } @else {
+              <div class="empty-card-slot rounded-xl border-2 border-dashed border-[#8e706b]/40 bg-[#faf2ed]/60 flex flex-col items-center justify-center text-center p-3 shadow-inner">
+                <mat-icon class="text-2xl text-[#8e706b] mb-2">style</mat-icon>
+                <span class="font-display font-bold text-xs text-[#1e1b18] uppercase tracking-wider">Dealer Spot</span>
               </div>
-            </div>
-          } @else {
-            <div class="w-[140px] h-[217px] sm:w-[175px] sm:h-[272px] md:w-[185px] md:h-[287px] rounded-xl border-2 border-dashed border-[#8e706b]/40 bg-[#faf2ed]/60 flex flex-col items-center justify-center text-center p-4 shadow-inner">
-              <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[#f4ece7] border border-[#e2bfb9] flex items-center justify-center text-[#8e706b] mb-2">
-                <mat-icon class="text-xl sm:text-2xl">style</mat-icon>
+            }
+            @for (reveal of centerReveal() ? [centerReveal()!] : []; track reveal.id) {
+              <div class="center-card-flight transform-style-3d animate-deck-to-open-flip" aria-hidden="true">
+                <div class="backface-hidden"><app-card-view [card]="reveal.card!" size="large" /></div>
+                <div class="absolute inset-0 backface-hidden rotate-y-180"><app-card-view [isBack]="true" size="large" /></div>
               </div>
-              <span class="font-display font-bold text-xs text-[#1e1b18] uppercase tracking-wider">Dealer Spot</span>
-              <span class="font-body text-[11px] text-[#8e706b] mt-1 max-w-[130px] leading-tight">
-                {{ canFlip() ? 'Press Space or Hit to flip card' : 'Waiting for turn player to flip' }}
-              </span>
-            </div>
-          }
+            }
+          </div>
 
           <div class="mt-2 text-[11px] sm:text-xs font-stamp font-bold text-center min-h-[18px]">
             @if (isInitialDealChoreographyActive()) {
@@ -280,7 +287,7 @@
                 <mat-icon class="text-sm animate-spin">bolt</mat-icon>
                 <span>Flip Three Powerup: Dealing to <strong>{{ activePlayer()?.displayName }}</strong> ({{ f3.remainingDraws }} left)...</span>
               </span>
-            } @else if (isFlippingCard() || isCenterCardFlipping()) {
+            } @else if (isAnimating() || isFlippingCard()) {
               <span class="text-[#ae291b] flex items-center gap-1 justify-center">
                 <mat-icon class="text-sm animate-spin">autorenew</mat-icon> Flipping card...
               </span>
@@ -296,7 +303,7 @@
         </div>
 
         <!-- Right: Main Gameplay Controls (Textured Tactile 3D Buttons with Symbols) -->
-        <div class="grid grid-cols-2 md:flex md:flex-col gap-2.5 sm:gap-3 w-full md:w-60 max-w-md md:max-w-none">
+        <div class="game-controls">
           <button
             type="button"
             (click)="onHit()"
@@ -308,7 +315,7 @@
               <span class="text-sm sm:text-base font-extrabold">{{ state.status === 'DEALING' ? 'DEAL CARD' : 'HIT / FLIP' }}</span>
             </div>
             <kbd
-              class="relative z-10 px-2 py-0.5 rounded bg-black/30 text-xs sm:text-sm font-stamp font-bold text-white border border-white/25 shadow-inner leading-none"
+              class="hidden sm:inline relative z-10 px-2 py-0.5 rounded bg-black/30 text-xs sm:text-sm font-stamp font-bold text-white border border-white/25 shadow-inner leading-none"
               title="Spacebar shortcut"
               aria-label="Spacebar shortcut"
             >
@@ -328,7 +335,7 @@
               <span class="text-sm sm:text-base font-extrabold">STAY / BANK</span>
             </div>
             <kbd
-              class="relative z-10 px-2 py-0.5 rounded bg-black/30 text-xs sm:text-sm font-stamp font-bold text-white border border-white/25 shadow-inner leading-none"
+              class="hidden sm:inline relative z-10 px-2 py-0.5 rounded bg-black/30 text-xs sm:text-sm font-stamp font-bold text-white border border-white/25 shadow-inner leading-none"
               title="Enter key shortcut"
               aria-label="Enter key shortcut"
             >
@@ -346,7 +353,7 @@
             } @else if (isOnlineMode() && isMyTurn()) {
               <span>Your turn · Auto-banks in {{ turnRemainingSeconds() ?? 30 }}s</span>
             } @else {
-              <span>Pass-and-play turn</span>
+              <span>{{ activePlayer()?.displayName }} · {{ activePlayer()?.roundScore ?? 0 }} pts · Pass & play</span>
             }
           </div>
         </div>
@@ -355,7 +362,6 @@
       <!-- BOTTOM: PLAYER TILES TABLE GRID -->
       <div
         class="player-grid w-full max-w-7xl mx-auto grid gap-3 pt-1"
-        [class]="playerGridClass()"
       >
         @for (player of state.players; track player.id; let idx = $index) {
           <app-player-tile
@@ -367,7 +373,6 @@
             [isOnline]="isOnlineMode()"
             [targetScore]="state.config.targetPoints"
             [totalPlayers]="state.players.length"
-            [hideCardsForInitialDeal]="isPlayerHiddenDuringInitialDeal(player.id)"
             [isFlipThreeTarget]="state.flipThreeActive?.targetPlayerId === player.id"
             [flipThreeRemaining]="state.flipThreeActive?.targetPlayerId === player.id ? (state.flipThreeActive?.remainingDraws || 0) : 0"
             [turnRemainingSeconds]="state.currentTurnPlayerId === player.id && !isInitialDealChoreographyActive() ? turnRemainingSeconds() : null"
@@ -411,7 +416,7 @@
     }
 
     <!-- ACTION TARGET INTERRUPT MODAL (Wait for initial deal animation if triggered during deal) -->
-    @if (state.status === 'AWAITING_ACTION_TARGET' && state.pendingInterrupt && !isInitialDealChoreographyActive()) {
+    @if (state.status === 'AWAITING_ACTION_TARGET' && state.pendingInterrupt && !isAnimating() && !isFlippingCard()) {
       <app-action-target-modal
         [interrupt]="state.pendingInterrupt"
         [allPlayers]="state.players"
@@ -421,7 +426,7 @@
     }
 
     <!-- ROUND SUMMARY MODAL (Wait for bust card slide-up animation if round ended on a bust) -->
-    @if (state.status === 'ROUND_SUMMARY' && !holdEndModalForBustReveal() && !isInitialDealChoreographyActive()) {
+    @if (state.status === 'ROUND_SUMMARY' && !isAnimating()) {
       <app-round-summary-modal
         [roundNumber]="state.roundNumber"
         [targetScore]="state.config.targetPoints"
@@ -431,7 +436,7 @@
     }
 
     <!-- GAME OVER MODAL -->
-    @if (state.status === 'GAME_OVER' && !holdEndModalForBustReveal() && !isInitialDealChoreographyActive()) {
+    @if (state.status === 'GAME_OVER' && !isAnimating()) {
       <app-game-over-modal
         [winner]="winnerPlayer()"
         [allPlayers]="state.players"

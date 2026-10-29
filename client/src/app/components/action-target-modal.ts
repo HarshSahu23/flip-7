@@ -9,10 +9,10 @@ import { MatIconModule } from '@angular/material/icon';
   imports: [CardView, MatIconModule],
   template: `
     @if (interrupt(); as p) {
-      <div class="fixed inset-0 z-50 bg-[#1e1b18]/65 backdrop-blur-sm flex items-center justify-center p-4 select-none font-body">
-        <div class="w-full max-w-xl bg-[#fff8f4] border border-[#e2bfb9] rounded-2xl shadow-[0_20px_50px_rgba(30,27,24,0.3)] overflow-hidden flex flex-col">
+      <div class="fixed inset-0 z-50 bg-[#1e1b18]/65 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4 select-none font-body">
+        <div class="w-full max-w-xl max-h-[92dvh] bg-[#fff8f4] border border-[#e2bfb9] rounded-2xl shadow-[0_20px_50px_rgba(30,27,24,0.3)] overflow-hidden flex flex-col">
           <!-- Header with Authentic Card Reveal -->
-          <div class="p-6 border-b border-[#e2bfb9] text-center bg-[#faf2ed]">
+          <div class="action-modal-header p-4 sm:p-6 shrink-0 border-b border-[#e2bfb9] text-center bg-[#faf2ed]">
             <div class="flex justify-center mb-3">
               <app-card-view [card]="p.actionCard" size="medium" />
             </div>
@@ -26,7 +26,7 @@ import { MatIconModule } from '@angular/material/icon';
 
           @if (canChooseTarget()) {
             <!-- Target Player Selection Grid -->
-            <div class="p-6 space-y-3 max-h-72 overflow-y-auto bg-[#fff8f4]">
+            <div class="p-4 sm:p-6 space-y-3 min-h-0 overflow-y-auto bg-[#fff8f4]">
               <div class="text-[10px] font-stamp font-bold uppercase tracking-wider text-[#8e706b] px-1 border-b border-[#e2bfb9] pb-1">
                 Select Target Player:
               </div>
@@ -68,7 +68,7 @@ import { MatIconModule } from '@angular/material/icon';
             </div>
           } @else {
             <!-- Waiting for Source Player in Online Mode -->
-            <div class="p-8 text-center bg-[#fff8f4] space-y-2">
+            <div class="p-5 sm:p-8 overflow-y-auto text-center bg-[#fff8f4] space-y-2">
               <mat-icon class="text-3xl text-[#ae291b] animate-spin">sync</mat-icon>
               <div class="font-display font-bold text-sm text-[#1e1b18]">
                 Waiting for {{ sourcePlayerName() }} to choose a target...

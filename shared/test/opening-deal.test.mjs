@@ -47,8 +47,30 @@ test('opening Flip Three resolves before dealing resumes and handles a later dup
   let state = engine.startRound();
   assert.equal(state.status, 'AWAITING_ACTION_TARGET');
   state = engine.selectActionTarget('c', 'b');
+  assert.equal(state.flipThreeActive.remainingDraws, 3);
+  assert.equal(state.players[2].roundCards.length, 0);
+  state = engine.hit('c');
+  assert.equal(state.flipThreeActive.remainingDraws, 2);
+  state = engine.hit('c');
+  state = engine.hit('c');
   assert.equal(state.players[2].status, 'BUSTED');
   assert.equal(state.players[0].numberCards[0].numberValue, 5);
   assert.equal(state.status, 'IN_PROGRESS');
   assert.equal(state.currentTurnPlayerId, 'b');
+});
+
+test('draw events preserve the face-up hand at each reveal and exclude target resolution', () => {
+  const engine = game(['ACT_FREEZE', 'NUM_2', 'NUM_3']);
+  let state = engine.startRound();
+  const freeze = state.actionFeed.find(e => e.card?.key === 'ACT_FREEZE');
+  assert.equal(freeze.draw.initialDeal, true);
+  assert.equal(freeze.draw.player.id, 'b');
+  assert.equal(freeze.draw.player.roundCards.length, 0);
+  state = engine.selectActionTarget('c', 'b');
+  const resolved = state.actionFeed.find(e => e.targetId === 'c');
+  assert.equal(resolved.draw, undefined);
+  const dealt = state.actionFeed.find(e => e.type === 'DEAL' && e.card);
+  assert.equal(dealt.draw.player.roundCards.length, 1);
+  engine.bank('b');
+  assert.equal(dealt.draw.player.status, 'ACTIVE');
 });

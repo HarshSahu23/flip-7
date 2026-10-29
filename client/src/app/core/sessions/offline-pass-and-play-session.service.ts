@@ -1,6 +1,6 @@
 // /client/src/app/core/sessions/offline-pass-and-play-session.service.ts
 import { Injectable, computed, signal } from '@angular/core';
-import { Flip7GameEngine, PublicRoomState, RoundHistoryEntry } from '@flip7/shared';
+import { AUTO_DEAL_INTERVAL_MS, Flip7GameEngine, PublicRoomState, RoundHistoryEntry } from '@flip7/shared';
 import { GameSessionAdapter } from './game-session.adapter';
 
 const OFFLINE_HISTORY_STORAGE_KEY = 'flip7_offline_match_history_v1';
@@ -51,7 +51,7 @@ export class OfflinePassAndPlaySessionService extends GameSessionAdapter {
         this._roomState.set(nextState);
         this.checkArchiveMatch(nextState);
         this.scheduleAutoFlipThreeIfNeeded(nextState);
-      }, 950);
+      }, AUTO_DEAL_INTERVAL_MS);
     }
   }
 

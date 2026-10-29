@@ -1,4 +1,5 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable } from '@angular/core';
+import { Card } from '@flip7/shared';
 
 const CARD_FILENAMES = [
   'card_back.png',
@@ -26,16 +27,21 @@ const CARD_FILENAMES = [
   'mod_times_2.png',
 ];
 
+export function cardImagePath(card: Card, mini = false): string {
+  const filename = `${card.key.toLowerCase().replace(/^act_/, 'action_').replace('mod_x2', 'mod_times_2')}.png`;
+  return CARD_FILENAMES.includes(filename) ? `cards/${mini ? 'mini/' : ''}${filename}` : '';
+}
+
 @Injectable({ providedIn: 'root' })
 export class CardPreloaderService {
   private preloadedStarted = false;
-  private readonly blobUrlMap = signal<Record<string, string>>({});
   private readonly decodedImages: HTMLImageElement[] = [];
+  private readonly loads = new Map<string, Promise<void>>();
 
   /**
    * Preloads all 23 mini-resolution cards (`cards/mini/*.png`) and all 23 full-resolution cards (`cards/*.png`)
-   * once when the website opens, storing in-memory Blob URLs and decoded Image references so subsequent
-   * card renders never trigger redundant network requests or decode flicker.
+   * once when the website opens. Keep stable, cacheable URLs and decoded image references:
+   * replacing a live card's src with a Blob URL can flash during a flip.
    */
   public preloadAllCardSets(): void {
     if (this.preloadedStarted || typeof window === 'undefined') return;
@@ -44,7 +50,7 @@ export class CardPreloaderService {
     const miniPaths = CARD_FILENAMES.map((name) => `cards/mini/${name}`);
     const fullPaths = CARD_FILENAMES.map((name) => `cards/${name}`);
 
-    // Prioritize mini-res set first (small & fast for player mats), then full-res set
+    // Limit concurrency so preloading doesn't saturate a mobile connection.
     void this.preloadBatch(miniPaths).then(() => {
       void this.preloadBatch(fullPaths);
     });
@@ -52,34 +58,39 @@ export class CardPreloaderService {
 
   public resolveUrl(relativePath: string): string {
     if (!relativePath) return '';
-    return this.blobUrlMap()[relativePath] || relativePath;
+    return relativePath;
+  }
+
+  public async prepareForDraw(card: Card): Promise<void> {
+    if (typeof Image === 'undefined') return;
+    await Promise.all([cardImagePath(card), cardImagePath(card, true), 'cards/card_back.png']
+      .filter(Boolean).map((path) => this.loadImage(path)));
+  }
+
+  private loadImage(path: string): Promise<void> {
+    const existing = this.loads.get(path);
+    if (existing) return existing;
+    const img = new Image();
+    img.decoding = 'async';
+    const loaded = new Promise<void>((resolve) => {
+      img.onload = () => resolve();
+      img.onerror = () => resolve();
+      img.src = path;
+    }).then(async () => {
+      if (typeof img.decode === 'function') await img.decode().catch(() => undefined);
+      this.decodedImages.push(img);
+    });
+    this.loads.set(path, loaded);
+    return loaded;
   }
 
   private async preloadBatch(paths: string[]): Promise<void> {
-    await Promise.allSettled(
-      paths.map(async (path) => {
-        try {
-          const response = await fetch(path, { cache: 'force-cache' });
-          if (!response.ok) return;
-          const blob = await response.blob();
-          const objectUrl = URL.createObjectURL(blob);
-
-          const img = new Image();
-          img.decoding = 'async';
-          img.src = objectUrl;
-          this.decodedImages.push(img);
-          if (typeof img.decode === 'function') {
-            await img.decode().catch(() => undefined);
-          }
-
-          this.blobUrlMap.update((prev) => ({
-            ...prev,
-            [path]: objectUrl,
-          }));
-        } catch {
-          // Fallback to static path if fetch fails
-        }
-      })
-    );
+    const remaining = [...paths];
+    await Promise.all(Array.from({ length: 4 }, async () => {
+      let path: string | undefined;
+      while ((path = remaining.shift())) {
+        await this.loadImage(path);
+      }
+    }));
   }
 }

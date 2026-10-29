@@ -1,6 +1,6 @@
 // /server/src/rooms/game-room.ts
 import crypto from 'node:crypto';
-import { Flip7GameEngine, PublicRoomState } from '@flip7/shared';
+import { AUTO_DEAL_INTERVAL_MS, Flip7GameEngine, PublicRoomState } from '@flip7/shared';
 
 export class GameRoom {
   public readonly roomId: string;
@@ -63,7 +63,7 @@ export class GameRoom {
 
   /**
    * Synchronizes server-side timers with current room state:
-   * 1. If Flip Three is active, automatically deals the 3 cards one by one (every 950ms) and stops if busted.
+   * 1. If Flip Three is active, automatically deals one card per animation interval and stops if busted.
    * 2. Otherwise, if a turn deadline is set (30s online timer), schedules auto-bank on timeout.
    */
   public syncTimers(): void {
@@ -78,7 +78,7 @@ export class GameRoom {
         const nextState = this.engine.hit(targetId);
         this.onAutoStateUpdate?.(this, nextState);
         this.syncTimers();
-      }, 950);
+      }, AUTO_DEAL_INTERVAL_MS);
       return;
     }
 

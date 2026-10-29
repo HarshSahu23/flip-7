@@ -46,6 +46,12 @@ export interface ActionFeedEntry {
   actorId?: string;
   targetId?: string;
   card?: Card;
+  // Face-up presentation data at the moment of a draw. Never contains deck order.
+  draw?: {
+    player: PlayerState;
+    initialDeal: boolean;
+    flipThreeRemaining: number | null;
+  };
 }
 
 export interface RoundHistoryEntry {

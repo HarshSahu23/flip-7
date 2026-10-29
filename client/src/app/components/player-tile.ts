@@ -1,6 +1,10 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  afterRenderEffect,
+  viewChild,
+  inject,
   OnChanges,
   OnDestroy,
   computed,
@@ -9,6 +13,8 @@ import {
 } from '@angular/core';
 import { Card, PlayerState } from '@flip7/shared';
 import { CardView } from './card-view';
+import { TABLE_TIMING } from '../game/table-presentation';
+import { MotionPreferencesService } from '../game/motion-preferences.service';
 import { MatIconModule } from '@angular/material/icon';
 
 @Component({
@@ -16,7 +22,7 @@ import { MatIconModule } from '@angular/material/icon';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CardView, MatIconModule],
   host: {
-    class: 'block h-full min-h-0',
+    class: 'block h-full min-w-0',
   },
   template: `
     @if (player(); as p) {
@@ -30,14 +36,14 @@ import { MatIconModule } from '@angular/material/icon';
         >
           @if (p.status === 'BUSTED' && isBustSettled()) {
             <div
-              class="w-6 h-6 rounded-full bg-[#fffdf8] border border-[#e2bfb9] shadow-sm flex items-center justify-center text-[#8e706b]"
+              class="w-6 h-6 rounded-full bg-[#fffdf8] border-2 border-[#e2bfb9] shadow-sm flex items-center justify-center text-[#8e706b]"
             >
               <mat-icon class="text-[15px] leading-none">heart_broken</mat-icon>
             </div>
           } @else {
             <!-- Base Heart (Always present for active/banked/frozen players) -->
             <div
-              class="w-6 h-6 rounded-full bg-[#fffdf8] border border-[#e2bfb9] shadow-[0_2px_6px_rgba(174,41,27,0.22)] flex items-center justify-center text-[#e04d3a]"
+              class="w-6 h-6 rounded-full bg-[#fffdf8] border-2 border-[#e2bfb9] shadow-[0_2px_6px_rgba(174,41,27,0.22)] flex items-center justify-center text-[#e04d3a]"
             >
               <mat-icon class="text-[15px] leading-none">favorite</mat-icon>
             </div>
@@ -45,7 +51,7 @@ import { MatIconModule } from '@angular/material/icon';
             <!-- Second Chance Extra Heart -->
             @if (p.hasSecondChance) {
               <div
-                class="w-6 h-6 rounded-full bg-[#fffdf8] border border-[#e04d3a]/60 shadow-[0_2px_8px_rgba(224,77,58,0.35)] flex items-center justify-center text-[#ae291b] animate-heart-pop"
+                class="w-6 h-6 rounded-full bg-[#fffdf8] border-2 border-[#e04d3a]/60 shadow-[0_2px_8px_rgba(224,77,58,0.35)] flex items-center justify-center text-[#ae291b] animate-heart-pop"
               >
                 <mat-icon class="text-[15px] leading-none">favorite</mat-icon>
               </div>
@@ -57,7 +63,7 @@ import { MatIconModule } from '@angular/material/icon';
         <!-- PLAYER MAT BODY                                                 -->
         <!-- =============================================================== -->
         <div
-          class="relative flex-1 min-h-0 flex flex-col justify-between player-mat rounded-xl transition-all duration-300 overflow-hidden"
+          class="relative flex-1 min-h-0 flex flex-col justify-between player-mat rounded-xl transition-colors duration-200"
           [class]="containerClasses()"
           [style.borderColor]="activeBorderColor()"
           [style.boxShadow]="activeBoxShadow()"
@@ -91,7 +97,7 @@ import { MatIconModule } from '@angular/material/icon';
                   <!-- Serrated Dealer Seal Ring -->
                   <svg
                     viewBox="0 0 44 44"
-                    class="absolute -inset-1 w-[calc(100%+8px)] h-[calc(100%+8px)] text-[#f4a261] drop-shadow-[0_1px_2px_rgba(30,27,24,0.25)] animate-spin-slow"
+                    class="absolute -inset-1 w-[calc(100%+8px)] h-[calc(100%+8px)] text-[#f4a261] drop-shadow-[0_1px_2px_rgba(30,27,24,0.25)]"
                     aria-hidden="true"
                   >
                     <path
@@ -104,7 +110,8 @@ import { MatIconModule } from '@angular/material/icon';
                 }
 
                 <div
-                  class="w-full h-full rounded-full flex items-center justify-center font-bold text-white shadow-xs border-2 border-white relative z-10"
+                  class="w-full h-full rounded-full flex items-center justify-center font-bold text-white shadow-xs border-2 border-white relative z-10 transition-shadow"
+                  [style.boxShadow]="isActiveTurn() ? '0 0 0 3px ' + p.color : null"
                   [style.backgroundColor]="p.color"
                 >
                   <mat-icon class="text-sm">person</mat-icon>
@@ -153,7 +160,7 @@ import { MatIconModule } from '@angular/material/icon';
                     <span aria-hidden="true">·</span>
                     <span
                       class="inline-flex items-center gap-0.5 font-bold tabular-nums"
-                      [class]="(turnRemainingSeconds() || 30) <= 8 ? 'text-[#ba1a1a] animate-pulse' : 'text-[#ae291b]'"
+                      [class]="(turnRemainingSeconds() ?? 30) <= 8 ? 'text-[#ba1a1a] animate-pulse' : 'text-[#ae291b]'"
                     >
                       <mat-icon class="text-[11px] leading-none">timer</mat-icon>
                       <span>{{ turnRemainingSeconds() }}s</span>
@@ -193,7 +200,7 @@ import { MatIconModule } from '@angular/material/icon';
                     [class.text-[#0284c7]]="p.status === 'FROZEN'"
                     [class.text-[#8e706b]]="p.status === 'BUSTED'"
                   >
-                    {{ p.status === 'BUSTED' && isBustSettled() ? '0' : (p.roundScore || 0) }}
+                    {{ p.status === 'BUSTED' && !isBustSettled() ? preBustScore() : p.roundScore }}
                   </span>
                   <span class="text-[8px] text-[#8e706b] font-stamp">PTS</span>
                 </div>
@@ -234,7 +241,7 @@ import { MatIconModule } from '@angular/material/icon';
             </div>
           </div>
 
-          <!-- Bottom: Responsive Mini Card Spread (Never Clips Bottom Border) -->
+          <!-- Cards wrap when their visible ranks would otherwise become too narrow. -->
           <div class="relative z-10 flex-1 min-h-0 flex flex-col justify-end pt-0.5">
             <div class="flex items-center justify-between text-[9px] sm:text-[10px] text-[#8e706b] font-stamp mb-1 px-0.5 tabular-nums shrink-0">
               <span>HAND ({{ visibleCards().length }})</span>
@@ -243,7 +250,7 @@ import { MatIconModule } from '@angular/material/icon';
                   <mat-icon class="text-xs">emoji_events</mat-icon> +15 FLIP 7 BONUS!
                 </span>
               } @else if (isBustRevealing()) {
-                <span class="text-[#ae291b] font-bold uppercase tracking-wider animate-pulse">
+                <span class="text-[#ae291b] font-bold uppercase tracking-wider">
                   Duplicate Drawn — Bust!
                 </span>
               }
@@ -260,20 +267,20 @@ import { MatIconModule } from '@angular/material/icon';
                 }
               </div>
             } @else {
-              <div class="flex items-end min-h-[68px] sm:min-h-[78px] max-w-full overflow-visible px-0.5 pb-0.5">
+              <div #handSpread class="hand-spread" [style.gridTemplateColumns]="handGridColumns()">
                 @for (card of visibleCards(); track card.id; let idx = $index) {
                   <div
-                    class="shrink-0 transition-all duration-300 animate-card-slide-in"
-                    [class.animate-bust-card-pop]="isBustCardAtIndex(idx, card)"
-                    [style.marginLeft.px]="idx === 0 ? 0 : cardOverlapMargin()"
+                    class="hand-card animate-card-slide-in"
                     [style.zIndex]="isBustCardAtIndex(idx, card) ? 35 : idx + 1"
                   >
+                    <div [class.animate-bust-card-pop]="isBustCardAtIndex(idx, card) && isBustRevealing()">
                     <app-card-view
                       [card]="card"
                       [size]="cardSize()"
                       [isBusted]="p.status === 'BUSTED' && isBustSettled()"
                       [isBustingCard]="isBustCardAtIndex(idx, card)"
                     />
+                    </div>
                   </div>
                 }
               </div>
@@ -294,6 +301,7 @@ import { MatIconModule } from '@angular/material/icon';
   `,
 })
 export class PlayerTile implements OnChanges, OnDestroy {
+  private readonly motion = inject(MotionPreferencesService);
   player = input.required<PlayerState>();
   isActiveTurn = input<boolean>(false);
   isDealer = input<boolean>(false);
@@ -302,7 +310,6 @@ export class PlayerTile implements OnChanges, OnDestroy {
   isOnline = input<boolean>(false);
   targetScore = input<number>(200);
   totalPlayers = input<number>(3);
-  hideCardsForInitialDeal = input<boolean>(false);
   isFlipThreeTarget = input<boolean>(false);
   flipThreeRemaining = input<number>(0);
   turnRemainingSeconds = input<number | null>(null);
@@ -311,6 +318,11 @@ export class PlayerTile implements OnChanges, OnDestroy {
   isBustRevealing = signal<boolean>(false);
   isBustSettled = signal<boolean>(false);
   private previousStatus: PlayerState['status'] | null = null;
+  preBustScore = signal(0);
+  private previousRoundScore = 0;
+  private lastHandKey = '';
+  handSpread = viewChild<ElementRef<HTMLElement>>('handSpread');
+  private handWidth = signal(240);
   private bustRevealTimer: ReturnType<typeof setTimeout> | null = null;
 
   // Keep Flip Three powerup glow visible until the 3rd card finishes its flip animation
@@ -320,35 +332,38 @@ export class PlayerTile implements OnChanges, OnDestroy {
   visibleCards = computed<Card[]>(() => {
     const p = this.player();
     if (!p) return [];
-    if (this.hideCardsForInitialDeal()) return [];
     return p.roundCards;
   });
 
   showFlipThreePowerup = computed(() => {
     const p = this.player();
-    if (!p || p.status === 'BUSTED') return false;
+    if (!p || (p.status === 'BUSTED' && this.isBustSettled())) return false;
     return this.isFlipThreeTarget() || this.flipThreeLinger();
   });
 
-  cardSize = computed<'xs' | 'small'>(() => {
-    const total = this.totalPlayers();
-    const handLen = this.visibleCards().length;
-    if (total > 4 || handLen >= 7) {
-      return 'xs';
-    }
-    return 'small';
+  // Measure the hand itself; player count is not a reliable proxy for mat width.
+  cardSize = computed<'xs' | 'small'>(() => this.handWidth() < 220 ? 'xs' : 'small');
+  handGridColumns = computed(() => {
+    const count = this.visibleCards().length;
+    const cardWidth = this.cardSize() === 'xs' ? 42 : 48;
+    const width = Math.max(cardWidth, this.handWidth());
+    // Preserve at least 22px of every card's rank, then wrap onto another row.
+    const columns = Math.max(1, Math.min(count, Math.floor((width - cardWidth) / 22) + 1));
+    const step = columns <= 1 ? cardWidth : Math.min(cardWidth + 6, (width - cardWidth) / (columns - 1));
+    return `repeat(${columns}, ${step}px)`;
   });
 
-  cardOverlapMargin = computed<number>(() => {
-    const count = this.visibleCards().length;
-    const total = this.totalPlayers();
-    if (count <= 3) return 5;
-    if (count === 4) return total > 4 ? -4 : 3;
-    if (count === 5) return total > 4 ? -10 : -5;
-    if (count === 6) return total > 4 ? -14 : -10;
-    if (count <= 8) return total > 4 ? -18 : -14;
-    return -22;
-  });
+  constructor() {
+    afterRenderEffect((onCleanup) => {
+      const hand = this.handSpread()?.nativeElement;
+      if (!hand) return;
+      this.handWidth.set(hand.clientWidth);
+      if (typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(([entry]) => this.handWidth.set(Math.floor(entry.contentRect.width)));
+      observer.observe(hand);
+      onCleanup(() => observer.disconnect());
+    });
+  }
 
   uniqueNumberCount = computed(() => {
     const p = this.player();
@@ -366,15 +381,17 @@ export class PlayerTile implements OnChanges, OnDestroy {
     if (!p) return;
 
     // Detect transition into BUSTED so we slide up the busting card BEFORE marking busted
-    if (p.status === 'BUSTED' && this.previousStatus !== 'BUSTED') {
+    const handKey = p.roundCards.map((c) => c.id).join(',');
+    if (p.status === 'BUSTED' && (this.previousStatus !== 'BUSTED' || handKey !== this.lastHandKey)) {
       if (this.bustRevealTimer) clearTimeout(this.bustRevealTimer);
+      this.preBustScore.set(this.previousRoundScore);
       this.isBustRevealing.set(true);
       this.isBustSettled.set(false);
       this.bustRevealTimer = setTimeout(() => {
         this.isBustRevealing.set(false);
         this.isBustSettled.set(true);
         this.bustRevealTimer = null;
-      }, 1250);
+      }, this.motion.reduced() ? 0 : TABLE_TIMING.hand + TABLE_TIMING.bust);
     } else if (p.status !== 'BUSTED') {
       if (this.bustRevealTimer) {
         clearTimeout(this.bustRevealTimer);
@@ -384,6 +401,8 @@ export class PlayerTile implements OnChanges, OnDestroy {
       this.isBustSettled.set(false);
     }
     this.previousStatus = p.status;
+    this.previousRoundScore = p.roundScore;
+    this.lastHandKey = handKey;
 
     // Handle Flip Three powerup linger so animation stays until the 3rd card finishes flipping
     if (this.isFlipThreeTarget()) {
@@ -397,7 +416,7 @@ export class PlayerTile implements OnChanges, OnDestroy {
         this.flipThreeLingerTimer = setTimeout(() => {
           this.flipThreeLinger.set(false);
           this.flipThreeLingerTimer = null;
-        }, 650);
+        }, TABLE_TIMING.hand + TABLE_TIMING.beat);
       }
     }
   }
@@ -454,7 +473,7 @@ export class PlayerTile implements OnChanges, OnDestroy {
     const pad = this.totalPlayers() > 4 ? 'p-2.5' : 'p-3';
 
     if (this.showFlipThreePowerup()) {
-      return `${pad} bg-[#fffdf8] border-[3px] border-[#7209b7] flip3-powerup-mat`;
+      return `${pad} bg-[#fffdf8] border-2 border-[#7209b7] flip3-powerup-mat`;
     }
 
     if (p.status === 'FROZEN') {
@@ -462,18 +481,18 @@ export class PlayerTile implements OnChanges, OnDestroy {
     }
 
     if (this.isActiveTurn()) {
-      return `${pad} bg-[#fffdf8] border-[3px]`;
+      return `${pad} bg-[#fffdf8] border-2`;
     }
 
     if (p.status === 'BANKED' || p.status === 'FLIP_7_WINNER') {
-      return `${pad} bg-[#fffdf8] border border-[#2a9d8f]/50 shadow-xs`;
+      return `${pad} bg-[#fffdf8] border-2 border-[#2a9d8f]/50 shadow-xs`;
     }
 
     if (p.status === 'BUSTED') {
-      return `${pad} bg-[#fffdf8] border border-[#ae291b]/45 ${this.isBustSettled() ? 'opacity-85' : ''}`;
+      return `${pad} bg-[#fffdf8] border-2 border-[#ae291b]/45 ${this.isBustSettled() ? 'opacity-85' : ''}`;
     }
 
-    return `${pad} bg-[#fffdf8] border border-[#e2bfb9]/80 shadow-xs`;
+    return `${pad} bg-[#fffdf8] border-2 border-[#e2bfb9]/80 shadow-xs`;
   }
 
   roundBarClasses(): string {

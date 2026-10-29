@@ -425,6 +425,7 @@ export interface InternalEngineState {
 export class Flip7GameEngine {
   private state: InternalEngineState;
   private randomIndexFn: (maxExclusive: number) => number;
+  private pendingDrawId: string | null = null;
 
   constructor(
     options: {
@@ -648,10 +649,23 @@ export class Flip7GameEngine {
   }
 
   private appendFeed(entry: Omit<ActionFeedEntry, 'id' | 'timestamp'>): void {
+    let draw: ActionFeedEntry['draw'];
+    if (entry.card && entry.card.id === this.pendingDrawId) {
+      const player = this.state.players.find((p) => p.id === (entry.targetId || entry.actorId));
+      if (player) {
+        draw = {
+          player: { ...player, roundCards: [...player.roundCards], numberCards: [...player.numberCards], modifierCards: [...player.modifierCards] },
+          initialDeal: this.state.status === 'DEALING' || this.state.resumeContext?.stage === 'DEALING',
+          flipThreeRemaining: this.state.flipThreeQueue?.cardsLeft ?? null,
+        };
+      }
+      this.pendingDrawId = null;
+    }
     const item: ActionFeedEntry = {
       id: `evt_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       timestamp: Date.now(),
       ...entry,
+      ...(draw ? { draw } : {}),
     };
     this.state.actionFeed = [item, ...this.state.actionFeed].slice(0, 100);
   }
@@ -670,6 +684,7 @@ export class Flip7GameEngine {
       }
     }
     const card = this.state.drawPile.shift()!;
+    this.pendingDrawId = card.id;
     return card;
   }
 
@@ -1264,11 +1279,6 @@ export class Flip7GameEngine {
         card: interrupt.actionCard,
       });
 
-      if (fallbackContext.stage === 'DEALING') {
-        while (this.state.flipThreeQueue && this.state.status === 'IN_PROGRESS') {
-          this.executeFlipThreeStep();
-        }
-      }
       this.refreshTurnDeadline();
       return this.getPublicState();
     }

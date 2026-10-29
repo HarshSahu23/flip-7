@@ -422,47 +422,32 @@
 
 /* ── 3D Flip Animation from Left Deck to Center Open Stack ── */
 @keyframes deck-to-open-flip {
-  0% {
-    transform: translate3d(-135px, -14px, 0) scale(0.55) rotateY(180deg) rotateZ(-4deg);
-  }
-  45% {
-    transform: translate3d(-45px, -22px, 35px) scale(0.84) rotateY(90deg) rotateZ(-1deg);
-  }
-  100% {
-    transform: translate3d(0, 0, 0) scale(1) rotateY(0deg) rotateZ(0deg);
-  }
+  0% { transform: translate3d(var(--deal-x, -135px), var(--deal-y, 0px), 0) scale(var(--deal-scale, .55)) rotateY(180deg) rotateZ(-4deg); }
+  12% { transform: translate3d(calc(var(--deal-x, -135px) * .94), calc(var(--deal-y, 0px) - 16px), 12px) scale(var(--deal-scale, .55)) rotateY(180deg) rotateZ(-7deg); }
+  55% { transform: translate3d(calc(var(--deal-x, -135px) * .32), calc(var(--deal-y, 0px) - 44px), 36px) scale(.86) rotateY(88deg) rotateZ(-3deg); }
+  84% { transform: translate3d(0, 2px, 0) scale(1.025) rotateY(0deg) rotateZ(1deg); }
+  100% { transform: translate3d(0, 0, 0) scale(1) rotateY(0deg) rotateZ(0deg); }
 }
 .animate-deck-to-open-flip {
-  animation: deck-to-open-flip 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@media (max-width: 767px) {
-  @keyframes deck-to-open-flip {
-    0% {
-      transform: translate3d(-85px, -8px, 0) scale(0.6) rotateY(180deg) rotateZ(-3deg);
-    }
-    45% {
-      transform: translate3d(-28px, -14px, 25px) scale(0.86) rotateY(90deg) rotateZ(-1deg);
-    }
-    100% {
-      transform: translate3d(0, 0, 0) scale(1) rotateY(0deg) rotateZ(0deg);
-    }
-  }
+  animation: deck-to-open-flip var(--card-flip-duration, 640ms) cubic-bezier(.35, 0, .2, 1) both;
+  will-change: transform;
 }
 
 /* ── Card Clean Slide-In Into Player Hand ── */
 @keyframes card-slide-into-hand {
   0% {
     opacity: 0;
-    transform: translate3d(-18px, -22px, 0) scale(0.86) rotate(-3deg);
+    transform: translate3d(28px, -68px, 0) scale(1.18) rotate(-8deg);
   }
+  12% { opacity: 1; }
+  80% { opacity: 1; transform: translate3d(0, 3px, 0) scale(.98) rotate(1.5deg); }
   100% {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
   }
 }
 .animate-card-slide-in {
-  animation: card-slide-into-hand 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: card-slide-into-hand var(--hand-slide-duration, 400ms) cubic-bezier(.2, .7, .25, 1) both;
 }
 
 /* ── Busting Card Slide-Up Reveal Before Marking Busted ── */
@@ -481,7 +466,7 @@
   }
 }
 .animate-bust-card-pop {
-  animation: bust-card-pop 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: bust-card-pop var(--bust-duration, 760ms) cubic-bezier(0.16, 1, 0.3, 1) var(--hand-slide-duration, 400ms) both;
 }
 
 /* ── Second Chance Heart Pop-In ── */
@@ -630,11 +615,9 @@
 .mode-card { position: relative; transition: transform .2s, box-shadow .2s; }
 .mode-card:hover { transform: translateY(-3px); box-shadow: 0 4px 0 #e3dcd6, 0 14px 25px rgba(30,27,24,.12); }
 .player-mat { background-image: linear-gradient(135deg, rgba(255,255,255,.65), transparent 55%); }
-.table-board { min-height: 0; gap: 0.75rem; }
+.table-board { min-height: 0; gap: 1.25rem; overscroll-behavior-y: contain; scroll-padding: 1rem; }
 
 @media (max-width: 767px) {
-  .table-stage { display: grid; grid-template-columns: auto 1fr; justify-items: center; gap: 0.75rem; }
-  .table-stage > :last-child { grid-column: 1 / -1; width: 100%; max-width: 28rem; }
   .table-stage app-card-view { max-width: 100%; }
   .mode-card:hover { transform: none; }
   .landing-page { justify-content: flex-start; padding: 1.25rem 0.75rem; }
@@ -644,14 +627,80 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .game-shell:not([data-motion="full"]),
+  .game-shell:not([data-motion="full"]) *,
+  .game-shell:not([data-motion="full"]) *::before,
+  .game-shell:not([data-motion="full"]) *::after {
+    scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important;
+  }
+}
+.game-shell[data-motion="reduced"],
+.game-shell[data-motion="reduced"] *,
+.game-shell[data-motion="reduced"] *::before,
+.game-shell[data-motion="reduced"] *::after {
+  scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important;
 }
 
 .landing-page { justify-content: safe center; }
 .card-fan img { box-shadow: 0 2px 0 #e3dcd6, 0 8px 18px rgba(30,27,24,.2); }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #485f84; outline-offset: 3px; }
-.player-grid { grid-auto-rows: minmax(195px, auto); height: auto; max-height: none; }
+.player-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); align-items: stretch; height: auto; isolation: isolate; }
 @media (max-width: 767px) {
-  .player-grid { grid-auto-rows: minmax(190px, auto); }
+  .player-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+}
+
+/* Stable geometry prevents the table from jumping when turns or effects change. */
+.game-shell { --table-card-width: 155px; --table-card-height: 240px; padding-top: env(safe-area-inset-top, 0px); }
+.table-card-large, .open-card-slot, .empty-card-slot { width: var(--table-card-width); height: var(--table-card-height); }
+.open-card-slot { position: relative; isolation: isolate; }
+.center-card-flight { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.table-stage { display: grid; grid-template-columns: 1fr 1fr 240px; align-items: center; justify-items: center; gap: 1.5rem; width: 100%; max-width: 1024px; margin: auto; flex-shrink: 0; padding: .5rem 0; }
+.deck-pile { width: 90px; height: 140px; }
+.open-zone { width: 100%; }
+.open-zone > :last-child { min-height: 36px; max-width: 260px; text-wrap: balance; overflow-wrap: anywhere; }
+.game-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; width: 100%; }
+.game-controls button { min-height: 52px; transition-property: transform, filter, opacity; transition-duration: 150ms; }
+.game-controls > :last-child { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.player-mat { min-width: 0; min-height: 212px; overflow: visible; border-width: 2px; }
+.hand-spread { display: grid; width: 100%; min-width: 0; row-gap: 12px; padding: 24px 0 4px; }
+.hand-card { position: relative; width: max-content; }
+.player-mat > .frozen-ice-overlay, .player-mat > .flip3-powerup-overlay { border-radius: inherit; overflow: hidden; }
+
+@media (max-width: 767px) {
+  .game-shell { --table-card-width: 112px; --table-card-height: 174px; }
+  .table-board { padding-bottom: calc(114px + env(safe-area-inset-bottom, 0px)); }
+  .table-stage { grid-template-columns: 1fr 1.3fr; gap: .75rem; max-width: 440px; margin: 0 auto; padding: .25rem 0; }
+  .deck-pile { width: 76px; height: 118px; }
+  .game-controls { position: fixed; bottom: 0; left: 0; right: 0; width: auto; z-index: 20; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .6rem .75rem; padding: .75rem max(.75rem, env(safe-area-inset-right, 0px)) calc(.5rem + env(safe-area-inset-bottom, 0px)) max(.75rem, env(safe-area-inset-left, 0px)); background: #fff8f4f5; border-top: 1px solid #e2bfb9; box-shadow: 0 -4px 16px #1e1b1810; }
+  .game-controls button { padding: .75rem; justify-content: center; }
+  .game-controls button span { font-size: .8rem; }
+  .game-controls > :last-child { grid-column: 1 / -1; }
+  .open-zone > :last-child { font-size: 10px; min-height: 36px; }
+  .player-mat { min-height: 210px; }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .game-shell { --table-card-width: 82px; --table-card-height: 127px; }
+  .deck-pile { width: 64px; height: 99px; }
+  .table-stage { margin: 0 auto; padding: 0; }
+  .game-shell > header { height: 48px; }
+  .game-controls button { min-height: 44px; padding-block: .5rem; }
+  .action-modal-header { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 1rem; align-items: center; padding: .75rem; text-align: left; }
+  .action-modal-header > :first-child { grid-row: 1 / span 2; margin-bottom: 0; }
+  .action-modal-header app-card-view > div { width: 64px; height: 99px; }
+  .action-modal-header h2 { font-size: 1rem; align-self: end; }
+  .action-modal-header p { margin: .25rem 0 0; align-self: start; }
+}
+
+@media (max-height: 500px) and (min-width: 600px) and (max-width: 767px) {
+  .table-toolbar { flex-wrap: nowrap; padding: .25rem .75rem; }
+  .table-toolbar > :first-child { flex-shrink: 0; }
+  .game-controls { padding: .5rem .75rem; gap: .4rem; }
+}
+
+@media (pointer: coarse) {
+  button, a, input, select { touch-action: manipulation; }
+  button, input, select { min-height: 44px; }
+  input, select { font-size: 16px; }
 }
 
