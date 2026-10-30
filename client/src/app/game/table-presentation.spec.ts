@@ -165,4 +165,29 @@ describe('table presentation timing', () => {
     expect(table.reveal()).toBeNull();
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  it('shows the duplicate and shield together before discarding only those two cards', () => {
+    const engine = game(['ACT_SECOND_CHANCE', 'NUM_2', 'NUM_3', 'NUM_4', 'NUM_5', 'NUM_6', 'NUM_4']);
+    table.update(engine.startRound()); vi.runAllTimers();
+    table.update(engine.hit('b')); vi.runAllTimers();
+    table.update(engine.hit('c')); vi.runAllTimers();
+    table.update(engine.hit('a')); vi.runAllTimers();
+    const originalNumberId = table.state()!.players[1].numberCards[0].id;
+    table.update(engine.hit('b'));
+    vi.advanceTimersByTime(TABLE_TIMING.flip);
+    const exit = table.secondChanceExit()!;
+    expect(exit.playerId).toBe('b');
+    expect(exit.cardIds).toHaveLength(2);
+    expect(exit.cardIds).not.toContain(originalNumberId);
+    expect(table.state()!.players[1].roundCards).toHaveLength(3);
+    expect(table.state()!.players[1].hasSecondChance).toBe(true);
+    vi.advanceTimersByTime(TABLE_TIMING.hand + TABLE_TIMING.save - 1);
+    expect(table.busy()).toBe(true);
+    expect(table.secondChanceExit()).not.toBeNull();
+    vi.runAllTimers();
+    expect(table.secondChanceExit()).toBeNull();
+    expect(table.state()!.players[1].roundCards.map(c => c.id)).toEqual([originalNumberId]);
+    expect(table.state()!.players[1].hasSecondChance).toBe(false);
+    expect(table.state()!.currentTurnPlayerId).toBe('c');
+  });
 });

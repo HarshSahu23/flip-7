@@ -71,13 +71,13 @@ export class GameRoom {
     const state = this.engine.getPublicState();
 
     if (state.status === 'IN_PROGRESS' && state.flipThreeActive && state.flipThreeActive.remainingDraws > 0) {
-      const targetId = state.flipThreeActive.targetPlayerId;
       this.flipThreeTimer = setTimeout(() => {
         this.flipThreeTimer = null;
         this.touch();
-        const nextState = this.engine.hit(targetId);
-        this.onAutoStateUpdate?.(this, nextState);
+        const nextState = this.engine.advanceFlipThree();
+        // Keep automatic progress scheduled before publishing the snapshot.
         this.syncTimers();
+        this.onAutoStateUpdate?.(this, nextState);
       }, AUTO_DEAL_INTERVAL_MS);
       return;
     }

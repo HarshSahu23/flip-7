@@ -24,6 +24,7 @@ export class RoomManager {
     listener: (room: GameRoom, state: import('@flip7/shared').PublicRoomState) => void
   ): void {
     this.onAutoStateUpdate = listener;
+    for (const room of this.rooms.values()) room.setAutoStateUpdateListener(listener);
   }
 
   public canCreateRoom(): boolean {

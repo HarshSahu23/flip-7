@@ -58,3 +58,57 @@ test('a forced bust cancels the remaining automatic draws', t => {
   assert.equal(updates.length, 1);
   assert.equal(room.getPublicState().drawPileCount, 2);
 });
+
+for (const targetId of ['b', 'c']) {
+  test(`normal-turn Flip Three completes when targeting ${targetId === 'b' ? 'yourself' : 'another player'}`, t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const updates = [];
+    const room = roomWithDeck(['NUM_1', 'NUM_2', 'NUM_3', 'ACT_FLIP_THREE', 'NUM_4', 'NUM_5', 'NUM_6'], updates);
+    t.after(() => room.dispose());
+    room.hit('b');
+    const selected = room.selectTarget('b', targetId);
+    assert.equal(selected.ok, true);
+    assert.equal(room.hit(targetId).ok, false, 'manual input cannot race the forced sequence');
+    for (let remaining = 2; remaining >= 0; remaining--) {
+      t.mock.timers.tick(AUTO_DEAL_INTERVAL_MS);
+      assert.equal(updates.at(-1).flipThreeActive?.remainingDraws ?? 0, remaining);
+    }
+    assert.equal(updates.length, 3);
+    assert.equal(room.getPublicState().players.find(p => p.id === targetId).roundCards.length, 4);
+    assert.equal(room.getPublicState().currentTurnPlayerId, 'c');
+    assert.equal(room.getPublicState().status, 'IN_PROGRESS');
+  });
+}
+
+test('queued Freeze then Flip Three resumes automatic dealing after each target choice', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const updates = [];
+  const room = roomWithDeck(['NUM_1', 'NUM_2', 'NUM_3', 'ACT_FLIP_THREE', 'ACT_FREEZE', 'ACT_FLIP_THREE', 'NUM_4', 'NUM_5', 'NUM_6', 'NUM_7'], updates);
+  t.after(() => room.dispose());
+  room.hit('b'); room.selectTarget('b', 'c');
+  for (let i = 0; i < 3; i++) t.mock.timers.tick(AUTO_DEAL_INTERVAL_MS);
+  assert.equal(room.getPublicState().pendingInterrupt.actionType, 'FREEZE');
+  t.mock.timers.tick(AUTO_DEAL_INTERVAL_MS * 2);
+  assert.equal(updates.length, 3, 'waits for target choice');
+  room.selectTarget('c', 'a');
+  assert.equal(room.getPublicState().pendingInterrupt.actionType, 'FLIP_THREE');
+  room.selectTarget('c', 'b');
+  for (let i = 0; i < 3; i++) t.mock.timers.tick(AUTO_DEAL_INTERVAL_MS);
+  assert.equal(updates.length, 6);
+  assert.equal(room.getPublicState().flipThreeActive, null);
+  assert.equal(room.getPublicState().pendingInterrupt, null);
+  assert.equal(room.getPublicState().players[1].roundCards.length, 4);
+});
+
+test('forced dealing uses the queued recipient even if normal turn ownership changed', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const updates = [];
+  const room = roomWithDeck(['NUM_1', 'NUM_2', 'NUM_3', 'ACT_FLIP_THREE', 'NUM_4', 'NUM_5', 'NUM_6'], updates);
+  t.after(() => room.dispose());
+  room.hit('b'); room.selectTarget('b', 'c');
+  room.engine.getInternalState().activePlayerIndex = 0;
+  for (let i = 0; i < 3; i++) t.mock.timers.tick(AUTO_DEAL_INTERVAL_MS);
+  assert.equal(updates.length, 3);
+  assert.equal(room.getPublicState().players[2].roundCards.length, 4);
+  assert.equal(room.getPublicState().flipThreeActive, null);
+});

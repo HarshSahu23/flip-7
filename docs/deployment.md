@@ -32,3 +32,9 @@ update GitHub's variables or redeploy the site.
 Firebase web configuration is public by design. Keep the Firebase Admin service account
 private key and database credentials in the local `.env`; never put those secrets in the
 Pages runtime config or repository variables.
+
+Changes under `server/` or `shared/` also require a backend rebuild. The Pages workflow
+publishes only the browser client, so deploying Pages alone does not update automatic
+Flip Three dealing or other authoritative game rules. From the Docker/WSL environment
+that runs the backend, use `docker compose up -d --build game-server` after updating the
+checkout. This restarts the game server, so finish active games first.

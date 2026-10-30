@@ -4,6 +4,7 @@
   [style.--card-flip-duration]="timing.flip + 'ms'"
   [style.--hand-slide-duration]="timing.hand + 'ms'"
   [style.--bust-duration]="timing.bust + 'ms'"
+  [style.--save-duration]="timing.save + 'ms'"
   [class.animate-screen-shake]="isScreenShaking()"
 >
   <!-- Red Flash Overlay for Bust VFX -->
@@ -96,6 +97,14 @@
 
     <!-- Zone 3: Primary Action / Sound Toggle & Mobile Rules Shortcut -->
     <div class="flex items-center gap-2 shrink-0">
+      @if (isBoardActive()) {
+        <button type="button" (click)="toggleDrawer('leaderboard')" aria-label="Leaderboard" title="Leaderboard"
+          [attr.aria-expanded]="activeDrawer() === 'leaderboard'"
+          class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#faf2ed] hover:bg-[#eee7e1] border border-[#e2bfb9] text-xs font-stamp font-bold flex items-center gap-1.5 cursor-pointer">
+          <mat-icon class="text-sm">leaderboard</mat-icon>
+          <span class="hidden sm:inline">Leaderboard</span>
+        </button>
+      }
       @if (!isBoardActive()) {
         <button
           type="button"
@@ -201,7 +210,7 @@
             ? 'bg-[#2a9d8f] text-white border-[#2a9d8f]' 
             : 'bg-[#fffdf8] hover:bg-[#eee7e1] border-[#e2bfb9] text-[#1e1b18]'"
         >
-          <mat-icon class="text-sm">leaderboard</mat-icon>
+          <mat-icon class="text-sm">history</mat-icon>
           <span class="hidden min-[360px]:inline">History</span>
         </button>
 
@@ -277,7 +286,9 @@
           </div>
 
           <div class="mt-2 text-[11px] sm:text-xs font-stamp font-bold text-center min-h-[18px]">
-            @if (isInitialDealChoreographyActive()) {
+            @if (targetInterrupt()) {
+              <span class="text-[#8b4c11]">{{ targetActionLabel() }} · {{ canChooseTarget() ? 'Choose a highlighted player below' : targetSourceName() + ' is choosing a player' }}</span>
+            } @else if (isInitialDealChoreographyActive()) {
               <span class="text-[#8b4c11] flex items-center gap-1 justify-center">
                 <mat-icon class="text-sm animate-spin">autorenew</mat-icon>
                 <span>Dealing initial card to <strong>{{ activePlayer()?.displayName }}</strong>...</span>
@@ -315,11 +326,11 @@
               <span class="text-sm sm:text-base font-extrabold">{{ state.status === 'DEALING' ? 'DEAL CARD' : 'HIT / FLIP' }}</span>
             </div>
             <kbd
-              class="hidden sm:inline relative z-10 px-2 py-0.5 rounded bg-black/30 text-xs sm:text-sm font-stamp font-bold text-white border border-white/25 shadow-inner leading-none"
+              class="button-shortcut hidden sm:inline relative z-10"
               title="Spacebar shortcut"
               aria-label="Spacebar shortcut"
             >
-              &#9251;
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h16V9" /></svg>
             </kbd>
           </button>
 
@@ -335,16 +346,18 @@
               <span class="text-sm sm:text-base font-extrabold">STAY / BANK</span>
             </div>
             <kbd
-              class="hidden sm:inline relative z-10 px-2 py-0.5 rounded bg-black/30 text-xs sm:text-sm font-stamp font-bold text-white border border-white/25 shadow-inner leading-none"
+              class="button-shortcut hidden sm:inline relative z-10"
               title="Enter key shortcut"
               aria-label="Enter key shortcut"
             >
-              &#8629;
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v8H4m5-5-5 5 5 5" /></svg>
             </kbd>
           </button>
 
           <div class="col-span-2 font-stamp text-[10px] text-center text-[#8e706b]">
-            @if (isInitialDealChoreographyActive()) {
+            @if (targetInterrupt()) {
+              <span>{{ canChooseTarget() ? 'Choose a highlighted player' : 'Waiting for ' + targetSourceName() + ' to choose' }}</span>
+            } @else if (isInitialDealChoreographyActive()) {
               <span>Dealing initial cards clockwise from dealer's left...</span>
             } @else if (state.flipThreeActive) {
               <span>Auto-dealing 3 cards for Flip Three...</span>
@@ -358,6 +371,16 @@
           </div>
         </div>
       </div>
+
+      @if (targetInterrupt(); as interrupt) {
+        <div class="target-prompt" role="status" aria-live="polite">
+          <mat-icon>{{ interrupt.actionType === 'FREEZE' ? 'ac_unit' : interrupt.actionType === 'FLIP_THREE' ? 'bolt' : 'favorite' }}</mat-icon>
+          <div>
+            <strong>{{ targetActionLabel() }} · {{ canChooseTarget() ? 'Choose a player at the table' : targetSourceName() + ' is choosing a player' }}</strong>
+            <p>{{ interrupt.actionType === 'FREEZE' ? 'They bank their round points and sit out this round.' : interrupt.actionType === 'FLIP_THREE' ? 'They draw three cards automatically, stopping if they bust.' : 'Give your extra Second Chance to another player.' }} {{ canChooseTarget() ? 'Select a highlighted mat.' : '' }}</p>
+          </div>
+        </div>
+      }
 
       <!-- BOTTOM: PLAYER TILES TABLE GRID -->
       <div
@@ -376,6 +399,14 @@
             [isFlipThreeTarget]="state.flipThreeActive?.targetPlayerId === player.id"
             [flipThreeRemaining]="state.flipThreeActive?.targetPlayerId === player.id ? (state.flipThreeActive?.remainingDraws || 0) : 0"
             [turnRemainingSeconds]="state.currentTurnPlayerId === player.id && !isInitialDealChoreographyActive() ? turnRemainingSeconds() : null"
+            [departingCardIds]="secondChanceExit()?.playerId === player.id ? secondChanceExit()!.cardIds : []"
+            [targeting]="canChooseTarget()"
+            [targetable]="canChooseTarget() && (targetInterrupt()?.eligibleTargetIds?.includes(player.id) ?? false)"
+            [targetSelected]="canChooseTarget() && selectedTargetId() === player.id"
+            [targetActionLabel]="targetActionLabel()"
+            (chooseTarget)="onChooseTableTarget(player.id, $event)"
+            (confirmTarget)="onSelectActionTarget(player.id)"
+            (cancelTarget)="selectedTargetId.set(null)"
           />
         }
       </div>
@@ -415,14 +446,9 @@
       />
     }
 
-    <!-- ACTION TARGET INTERRUPT MODAL (Wait for initial deal animation if triggered during deal) -->
-    @if (state.status === 'AWAITING_ACTION_TARGET' && state.pendingInterrupt && !isAnimating() && !isFlippingCard()) {
-      <app-action-target-modal
-        [interrupt]="state.pendingInterrupt"
-        [allPlayers]="state.players"
-        [myPlayerId]="session.myPlayerId()"
-        (selectTarget)="onSelectActionTarget($event)"
-      />
+    @if (activeDrawer() === 'leaderboard') {
+      <app-leaderboard-drawer [players]="state.players" [targetPoints]="state.config.targetPoints"
+        [roundNumber]="state.roundNumber" (dismiss)="closeDrawers()" />
     }
 
     <!-- ROUND SUMMARY MODAL (Wait for bust card slide-up animation if round ended on a bust) -->

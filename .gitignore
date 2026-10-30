@@ -6,8 +6,12 @@
 
 # Compiled output
 /dist
+/client/dist/
+/server/dist/
+/shared/dist/
 /tmp
 /out-tsc
+/client/out-tsc/
 /bazel-out
 
 # Node
@@ -34,6 +38,7 @@ yarn-error.log
 
 # Miscellaneous
 /.angular/cache
+/client/.angular/
 .sass-cache/
 /connect.lock
 /coverage
@@ -41,6 +46,8 @@ yarn-error.log
 testem.log
 /typings
 __screenshots__/
+playwright-report/
+test-results/
 
 # System files
 .DS_Store
@@ -48,5 +55,3 @@ Thumbs.db
 
 resources/*
 client/public/assets/runtime-config.json*
-client/.angular/*
-client/dist/*

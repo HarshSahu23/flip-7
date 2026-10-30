@@ -29,7 +29,7 @@ import { OddsMatrixDrawer } from './components/odds-matrix-drawer';
 import { ActionFeedDrawer } from './components/action-feed-drawer';
 import { HistoryDrawer } from './components/history-drawer';
 import { SetupModal, SetupResult } from './components/setup-modal';
-import { ActionTargetModal } from './components/action-target-modal';
+import { LeaderboardDrawer } from './components/leaderboard-drawer';
 import { RoundSummaryModal } from './components/round-summary-modal';
 import { GameOverModal } from './components/game-over-modal';
 import { RulesGuideModal } from './components/rules-guide-modal';
@@ -48,7 +48,7 @@ export type ScreenView = 'HOME' | 'OFFLINE_SETUP' | 'ONLINE_LOBBY' | 'BOARD';
     ActionFeedDrawer,
     HistoryDrawer,
     SetupModal,
-    ActionTargetModal,
+    LeaderboardDrawer,
     RoundSummaryModal,
     GameOverModal,
     RulesGuideModal,
@@ -75,7 +75,8 @@ export class App implements OnInit, OnDestroy {
 
   // Navigation & Modal States
   screenView = signal<ScreenView>('HOME');
-  activeDrawer = signal<'matrix' | 'feed' | 'history' | null>(null);
+  activeDrawer = signal<'matrix' | 'feed' | 'history' | 'leaderboard' | null>(null);
+  selectedTargetId = signal<string | null>(null);
   showRulesModal = signal(false);
   showLifetimeStatsModal = signal(false);
   isMuted = signal(sounds.getMuted());
@@ -93,6 +94,7 @@ export class App implements OnInit, OnDestroy {
     (event) => this.playPresentationEvent(event));
   readonly roomState = this.presentation.state;
   readonly centerReveal = this.presentation.reveal;
+  readonly secondChanceExit = this.presentation.secondChanceExit;
   readonly isAnimating = this.presentation.busy;
   readonly dealingSpotlightPlayerId = this.presentation.dealingPlayerId;
   readonly isInitialDealChoreographyActive = computed(() => this.dealingSpotlightPlayerId() !== null);
@@ -167,11 +169,34 @@ export class App implements OnInit, OnDestroy {
     return this.isMyTurn() && ap.status === 'ACTIVE';
   });
 
+  targetInterrupt = computed(() => {
+    const state = this.roomState();
+    return state?.status === 'AWAITING_ACTION_TARGET' && !this.isAnimating() && !this.isFlippingCard()
+      ? state.pendingInterrupt : null;
+  });
+  canChooseTarget = computed(() => {
+    const interrupt = this.targetInterrupt();
+    return !!interrupt && (this.roomState()?.mode === 'OFFLINE' || interrupt.sourcePlayerId === this.session.myPlayerId()) &&
+      !this.activeDrawer() && !this.showRulesModal() && !this.showLifetimeStatsModal();
+  });
+  targetActionLabel = computed(() => {
+    const type = this.targetInterrupt()?.actionType;
+    return type === 'FREEZE' ? 'Freeze' : type === 'FLIP_THREE' ? 'Flip Three' : 'Second Chance';
+  });
+  targetSourceName = computed(() => this.roomState()?.players.find((p) => p.id === this.targetInterrupt()?.sourcePlayerId)?.displayName ?? 'Player');
+
   deckBackImageSrc = computed(() => {
     return this.cardPreloader.resolveUrl('cards/card_back.png');
   });
 
   constructor() {
+    effect(() => {
+      const interrupt = this.targetInterrupt();
+      untracked(() => {
+        this.selectedTargetId.set(null);
+        if (interrupt) this.closeDrawers();
+      });
+    });
     effect(() => {
       const state = this.session.roomState();
       untracked(() => {
@@ -287,6 +312,7 @@ export class App implements OnInit, OnDestroy {
         this.onStay();
       }
     } else if (event.code === 'Escape') {
+      this.selectedTargetId.set(null);
       this.closeDrawers();
       this.showRulesModal.set(false);
       this.showLifetimeStatsModal.set(false);
@@ -331,7 +357,7 @@ export class App implements OnInit, OnDestroy {
     }
   }
 
-  toggleDrawer(drawer: 'matrix' | 'feed' | 'history'): void {
+  toggleDrawer(drawer: 'matrix' | 'feed' | 'history' | 'leaderboard'): void {
     sounds.playClick();
     this.activeDrawer.update((cur) => (cur === drawer ? null : drawer));
   }
@@ -368,10 +394,23 @@ export class App implements OnInit, OnDestroy {
   }
 
   onSelectActionTarget(targetPlayerId: string): void {
-    if (this.isAnimating() || this.isFlippingCard()) return;
+    if (!this.canChooseTarget() || !this.targetInterrupt()?.eligibleTargetIds.includes(targetPlayerId)) return;
     sounds.playClick();
+    this.selectedTargetId.set(null);
     this.lockPendingInput();
     this.session.selectActionTarget(targetPlayerId);
+  }
+
+  onChooseTableTarget(targetPlayerId: string, event: MouseEvent): void {
+    if (!this.canChooseTarget() || !this.targetInterrupt()?.eligibleTargetIds.includes(targetPlayerId)) return;
+    const touch = (event as PointerEvent).pointerType === 'touch' || window.innerWidth < 768 ||
+      !window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (touch) {
+      sounds.playClick();
+      this.selectedTargetId.set(targetPlayerId);
+    } else {
+      this.onSelectActionTarget(targetPlayerId);
+    }
   }
 
   onNextRound(): void {
@@ -397,6 +436,7 @@ export class App implements OnInit, OnDestroy {
   }
 
   private playPresentationEvent(event: ActionFeedEntry): void {
+    if (event.draw && event.card?.category !== 'ACTION') sounds.playCardSlide();
     if (event.type === 'BUST') {
       sounds.playBustBuzzer();
       this.triggerBustVFX();

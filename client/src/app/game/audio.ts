@@ -35,22 +35,21 @@ class SoundManager {
     this.isMuted = muted;
   }
 
-  /**
-   * Crisp realistic card slide / flip noise
-   */
-  public playCardFlip(): void {
+  /** Short, varied paper friction with a low cardboard tap; no pitched flip tone. */
+  private playPaper(kind: 'flip' | 'slide' | 'discard'): void {
     if (this.isMuted) return;
     const ctx = this.getContext();
     if (!ctx) return;
 
     try {
       const now = ctx.currentTime;
-      // White noise buffer for paper friction
-      const bufferSize = ctx.sampleRate * 0.08;
+      const duration = kind === 'slide' ? .16 : kind === 'discard' ? .22 : .11;
+      const bufferSize = Math.ceil(ctx.sampleRate * duration);
       const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
       const output = noiseBuffer.getChannelData(0);
       for (let i = 0; i < bufferSize; i++) {
-        output[i] = Math.random() * 2 - 1;
+        const grain = Math.random() * 2 - 1;
+        output[i] = grain * (.65 + .35 * Math.sin(i / ctx.sampleRate * 310));
       }
 
       const whiteNoise = ctx.createBufferSource();
@@ -59,30 +58,32 @@ class SoundManager {
       // Bandpass filter to simulate card paper snap
       const filter = ctx.createBiquadFilter();
       filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(1400, now);
-      filter.frequency.exponentialRampToValueAtTime(3200, now + 0.06);
-      filter.Q.setValueAtTime(3, now);
+      const texture = .9 + Math.random() * .2;
+      filter.frequency.setValueAtTime((kind === 'slide' ? 850 : 1800) * texture, now);
+      filter.frequency.exponentialRampToValueAtTime(kind === 'discard' ? 700 : 2600, now + duration);
+      filter.Q.setValueAtTime(.65, now);
 
       const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.35, now);
-      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.07);
+      gain.gain.setValueAtTime(.001, now);
+      gain.gain.linearRampToValueAtTime(kind === 'slide' ? .11 : .19, now + .012);
+      gain.gain.exponentialRampToValueAtTime(.001, now + duration);
 
       whiteNoise.connect(filter);
       filter.connect(gain);
       gain.connect(ctx.destination);
 
       whiteNoise.start(now);
-      whiteNoise.stop(now + 0.08);
+      whiteNoise.stop(now + duration);
 
       // Add a subtle tactile snap tone
       const osc = ctx.createOscillator();
       const oscGain = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(280, now);
-      osc.frequency.exponentialRampToValueAtTime(90, now + 0.05);
+      osc.frequency.setValueAtTime(160 * texture, now);
+      osc.frequency.exponentialRampToValueAtTime(65, now + 0.035);
 
-      oscGain.gain.setValueAtTime(0.2, now);
-      oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      oscGain.gain.setValueAtTime(kind === 'slide' ? .035 : .08, now);
+      oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
 
       osc.connect(oscGain);
       oscGain.connect(ctx.destination);
@@ -92,6 +93,9 @@ class SoundManager {
       // AudioContext policy fallback
     }
   }
+
+  public playCardFlip(): void { this.playPaper('flip'); }
+  public playCardSlide(): void { this.playPaper('slide'); }
 
   /**
    * Triumphant golden bank chime (coins/crystal chime)
@@ -171,6 +175,7 @@ class SoundManager {
    * Second chance shield activation chime (soothing harmonic save)
    */
   public playShieldSaved(): void {
+    this.playPaper('discard');
     if (this.isMuted) return;
     const ctx = this.getContext();
     if (!ctx) return;

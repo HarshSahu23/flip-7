@@ -7,7 +7,6 @@ import {
   ModifierType,
   OddsMatrixAnalysis,
   PendingActionInterrupt,
-  PlayerRoundStatus,
   PlayerState,
   PublicRoomState,
   RoundHistoryEntry,
@@ -849,6 +848,14 @@ export class Flip7GameEngine {
     return this.getPublicState();
   }
 
+  /** Server/session-owned forced draw. Its recipient is the queue, not a UI turn actor. */
+  public advanceFlipThree(): PublicRoomState {
+    if (this.state.status === 'IN_PROGRESS' && !this.state.pendingInterrupt && this.state.flipThreeQueue) {
+      this.executeFlipThreeStep();
+    }
+    return this.getPublicState();
+  }
+
   private executeInitialDealStep(): void {
     if (this.state.initialDealQueue.length === 0) {
       this.transitionToInProgressStage();
@@ -1297,6 +1304,8 @@ export class Flip7GameEngine {
       this.resumeFromContext(f3.returnContext, f3.queuedActions);
       return;
     }
+
+    this.state.activePlayerIndex = targetIdx;
 
     const drawnCard = this.drawNextCard();
     this.state.activeCard = drawnCard;

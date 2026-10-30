@@ -503,21 +503,22 @@
   animation: freeze-frost-in 0.38s ease-out both;
 }
 
-.frozen-player-mat {
-  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 52%, #bae6fd 100%);
+.player-mat.frozen-player-mat {
+  background: radial-gradient(ellipse at 58% 46%, #eff9fb 0%, transparent 60%), linear-gradient(132deg, #e0edf1, #f3f8f7 38%, #d9ebf1 83%, #c6dce7);
   box-shadow:
-    inset 0 0 22px rgba(56, 189, 248, 0.38),
-    inset 0 0 4px rgba(2, 132, 199, 0.45),
-    0 4px 16px rgba(2, 132, 199, 0.18);
+    inset 0 0 21px #b8d7e3a6, inset 0 0 3px 2px #ffffffd9,
+    0 0 0 1px #eaf7fa, 0 5px 18px #577e9424;
 }
 
 .frozen-ice-overlay {
   background-image:
-    linear-gradient(125deg, rgba(255, 255, 255, 0.65) 0%, transparent 32%, rgba(186, 230, 253, 0.4) 55%, rgba(255, 255, 255, 0.55) 75%, transparent 100%),
-    radial-gradient(circle at 12% 18%, rgba(56, 189, 248, 0.25) 0%, transparent 40%),
-    radial-gradient(circle at 88% 82%, rgba(14, 165, 233, 0.25) 0%, transparent 45%),
-    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.25) 0px, rgba(255, 255, 255, 0.25) 2px, transparent 2px, transparent 10px);
+    conic-gradient(from 23deg at 49% 51%, transparent 0deg 32deg, #ffffffa6 33deg 35deg, transparent 37deg 133deg, #b9dce559 135deg 157deg, transparent 160deg 276deg, #ffffff80 278deg 281deg, transparent 284deg),
+    radial-gradient(ellipse at 4% 11%, #ffffffed, transparent 32%),
+    radial-gradient(ellipse at 92% 87%, #b0cddc99, transparent 37%),
+    radial-gradient(ellipse at 58% 45%, #ffffffb3, transparent 29%);
 }
+.frozen-ice-overlay::after { content: ''; position: absolute; inset: 0; opacity: .2; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.16 .24' numOctaves='3' seed='17'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.6' filter='url(%23f)'/%3E%3C/svg%3E"); mix-blend-mode: soft-light; }
+.ice-crystals { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #ffffffdb; stroke-width: 1; filter: drop-shadow(0 1px 1px #6c9bb866); }
 
 /* ── Flip Three Dynamic Powerup Makeup on Player Mat ── */
 @keyframes flip3-powerup-pulse {
@@ -665,6 +666,61 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .hand-spread { display: grid; width: 100%; min-width: 0; row-gap: 12px; padding: 24px 0 4px; }
 .hand-card { position: relative; width: max-content; }
 .player-mat > .frozen-ice-overlay, .player-mat > .flip3-powerup-overlay { border-radius: inherit; overflow: hidden; }
+
+/* Border gaps are real cutouts: the hearts themselves remain transparent. */
+app-player-tile { container: player-mat / inline-size; }
+.player-mat { --mat-stroke: 2px; --heart-gap: 30px; padding-top: 16px; border-top-color: transparent !important; transition: transform .2s, box-shadow .2s, border-color .2s; }
+.player-mat.mat-active { --mat-stroke: 3px; border-width: 3px; }
+.player-mat.mat-two-hearts { --heart-gap: 54px; }
+.player-mat::before { content: ''; position: absolute; pointer-events: none; top: calc(-1 * var(--mat-stroke)); left: calc(-1 * var(--mat-stroke)); right: calc(-1 * var(--mat-stroke)); height: 14px; border: var(--mat-stroke) solid var(--mat-border, #e2bfb9); border-bottom: 0; border-radius: 12px 12px 0 0; mask-image: linear-gradient(to right, #000 calc(100% - var(--heart-gap) - 12px), transparent calc(100% - var(--heart-gap) - 12px)) , linear-gradient(to left, #000 10px, transparent 10px); }
+.mat-hearts { position: absolute; top: -13px; right: 14px; display: flex; align-items: center; gap: 4px; height: 24px; z-index: 30; pointer-events: none; }
+.mat-heart { width: 20px !important; height: 24px !important; fill: #e04d3a; color: #e04d3a; filter: drop-shadow(0 1px 1px #ae291b26); }
+.mat-heart.heart-broken { color: #987c76; font-size: 22px; }
+.mat-status { position: absolute; z-index: 15; top: calc(-1 * var(--mat-stroke)); left: 50%; transform: translateX(-50%); padding: 3px 20px 5px; color: #fff; background: #286453; clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 10px 100%); font: 700 9px 'Space Grotesk', sans-serif; letter-spacing: .13em; white-space: nowrap; }
+.mat-status-frozen { background: linear-gradient(120deg, #486e85, #6991a5 65%, #476d83); text-shadow: 0 1px 2px #29495a; }
+.mat-body { display: flex; flex: 1; min-height: 0; flex-direction: column; gap: 4px; margin-top: 6px; }
+.round-rail { display: flex; align-items: center; justify-content: space-between; padding: 4px 7px; border: 1px solid #e2bfb966; border-radius: 7px; }
+.round-value { display: flex; gap: 4px; align-items: center; }
+.round-value > div { flex-direction: row; align-items: baseline; gap: 5px; }
+.unique-gauge { display: flex; align-items: center; gap: 6px; }
+.unique-dots { display: flex; align-items: center; gap: 3px; }
+.mat-hand { min-width: 0; }
+@container player-mat (min-width: 400px) {
+  .mat-body { display: grid; grid-template-columns: minmax(0, 1fr) 48px; gap: 10px; }
+  .round-rail { grid-column: 2; grid-row: 1; flex-direction: column; justify-content: center; gap: 12px; padding: 8px 3px; }
+  .round-value > div { flex-direction: column; gap: 2px; }
+  .unique-gauge { flex-direction: column; gap: 5px; }
+  .unique-label { display: none; }
+  .unique-dots { flex-direction: column; gap: 4px; }
+  .mat-hand { grid-column: 1; grid-row: 1; }
+}
+@keyframes second-chance-discard {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; filter: brightness(1); }
+  28% { transform: translate(0, -15px) rotate(var(--discard-angle, 7deg)); opacity: 1; filter: brightness(1.12); }
+  100% { transform: translate(var(--discard-x, 24px), -50px) rotate(var(--discard-angle, 7deg)) scale(.78); opacity: 0; filter: brightness(1); }
+}
+.second-chance-discard { animation: second-chance-discard var(--save-duration, 620ms) cubic-bezier(.3, 0, .3, 1) var(--hand-slide-duration, 400ms) both; }
+.second-chance-discard.discard-shield { --discard-angle: -10deg; --discard-x: -18px; }
+.mat-heart.heart-spent { animation: heart-pop 620ms ease reverse var(--hand-slide-duration, 400ms) both; }
+.mat-targetable { box-shadow: 0 0 0 2px #b7986b80, 0 6px 18px #3428161a !important; }
+.mat-target-hit { position: absolute; inset: 0; z-index: 25; border-radius: inherit; cursor: pointer; background: transparent; border: 0; }
+.mat-target-muted { opacity: .55; }
+.mat-target-selected { transform: translateY(-3px); box-shadow: 0 0 0 3px #a17942, 0 12px 25px #34281626 !important; z-index: 2; }
+@media (hover: hover) and (pointer: fine) {
+  .mat-targetable:hover, .mat-targetable:focus-within { transform: translateY(-5px); box-shadow: 0 0 0 2px #a17942, 0 14px 25px #34281626 !important; }
+}
+.target-confirmation { position: absolute; z-index: 35; inset: auto 8px 8px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 6px 8px 6px 12px; border: 1px solid #d5c4af; border-radius: 12px; background: #fffdf8f5; box-shadow: 0 4px 16px #382b2026; backdrop-filter: blur(8px); }
+.target-confirmation > span { margin-right: auto; min-width: 0; font-size: 11px; overflow-wrap: anywhere; }
+.target-confirmation button { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #e2d4c7; cursor: pointer; }
+.target-confirmation svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.target-confirm { color: #fff; background: #286453; }
+.target-cancel { color: #72584c; background: #f4ede5; }
+.target-prompt { display: flex; align-items: center; gap: 12px; padding: 12px 16px; width: 100%; max-width: 1280px; margin: 0 auto; border: 1px solid #cbb08a; border-radius: 12px; background: #fffaf0; box-shadow: 0 3px 12px #735b3510; color: #604627; }
+.target-prompt > div { flex: 1; min-width: 0; }
+.target-prompt strong { font-size: 13px; }
+.target-prompt p { margin-top: 2px; font-size: 11px; }
+.button-shortcut { font: 500 25px/1 'Space Grotesk', sans-serif; opacity: .85; }
+.button-shortcut svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
 @media (max-width: 767px) {
   .game-shell { --table-card-width: 112px; --table-card-height: 174px; }

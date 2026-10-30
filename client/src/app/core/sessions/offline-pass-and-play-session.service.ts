@@ -47,7 +47,7 @@ export class OfflinePassAndPlaySessionService extends GameSessionAdapter {
       this.flipThreeAutoTimer = setTimeout(() => {
         this.flipThreeAutoTimer = null;
         if (!this.engine) return;
-        const nextState = this.engine.hit();
+        const nextState = this.engine.advanceFlipThree();
         this._roomState.set(nextState);
         this.checkArchiveMatch(nextState);
         this.scheduleAutoFlipThreeIfNeeded(nextState);

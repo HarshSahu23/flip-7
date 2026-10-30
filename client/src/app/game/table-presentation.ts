@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { ActionFeedEntry, calculateRoundPoints, Card, PublicRoomState } from '@flip7/shared';
 
 // Keep the CSS durations on the board tied to this sequence as well.
-export const TABLE_TIMING = { flip: 640, hand: 400, beat: 100, bust: 760, settle: 160 } as const;
+export const TABLE_TIMING = { flip: 640, hand: 400, beat: 100, bust: 760, save: 620, settle: 160 } as const;
 
 /** Serializes authoritative updates so a hand, turn, or dialog never outruns its card. */
 export class TablePresentation {
@@ -10,6 +10,7 @@ export class TablePresentation {
   readonly reveal = signal<ActionFeedEntry | null>(null);
   readonly busy = signal(false);
   readonly dealingPlayerId = signal<string | null>(null);
+  readonly secondChanceExit = signal<{ playerId: string; cardIds: string[] } | null>(null);
 
   private lastEventId: string | null = null;
   private roundId: string | null = null;
@@ -82,6 +83,7 @@ export class TablePresentation {
     this.busy.set(false);
     this.reveal.set(null);
     this.dealingPlayerId.set(null);
+    this.secondChanceExit.set(null);
   }
 
   private wait(ms: number, callback: () => void): void {
@@ -142,16 +144,32 @@ export class TablePresentation {
         this.reveal.set(entry);
         this.wait(TABLE_TIMING.flip, () => {
           const visible = this.state()!;
+          const previousPlayer = visible.players.find((p) => p.id === draw.player.id);
+          const shield = previousPlayer?.roundCards.find((c) => c.actionType === 'SECOND_CHANCE');
+          const saved = shield && previousPlayer?.hasSecondChance && !draw.player.hasSecondChance &&
+            entry.card!.category === 'NUMBER' && entry.type === 'ACTION_TRIGGER';
+          // Retain both physical cards through arrival and the paired discard animation.
+          const presentedPlayer = saved ? { ...draw.player, hasSecondChance: true,
+            roundCards: [...previousPlayer!.roundCards, entry.card!] } : draw.player;
+          this.secondChanceExit.set(saved ? { playerId: draw.player.id, cardIds: [shield.id, entry.card!.id] } : null);
           this.state.set({ ...visible, activeCard: entry.card!,
-            players: visible.players.map((p) => p.id === draw.player.id ? draw.player : p),
+            players: visible.players.map((p) => p.id === draw.player.id ? presentedPlayer : p),
             drawPileCount: Math.max(0, visible.drawPileCount - 1),
             flipThreeActive: draw.flipThreeRemaining !== null
               ? { targetPlayerId: drawerId, remainingDraws: draw.flipThreeRemaining } : null,
           });
           this.reveal.set(null);
           this.onEvent?.(entry);
-          const hold = TABLE_TIMING.hand + (entry.type === 'BUST' ? TABLE_TIMING.bust + TABLE_TIMING.settle : TABLE_TIMING.beat);
-          this.wait(hold, () => playEvent(index + 1));
+          const hold = TABLE_TIMING.hand + (saved ? TABLE_TIMING.save + TABLE_TIMING.beat :
+            entry.type === 'BUST' ? TABLE_TIMING.bust + TABLE_TIMING.settle : TABLE_TIMING.beat);
+          this.wait(hold, () => {
+            if (saved) {
+              this.state.update((state) => state && ({ ...state,
+                players: state.players.map((p) => p.id === draw.player.id ? draw.player : p) }));
+              this.secondChanceExit.set(null);
+            }
+            playEvent(index + 1);
+          });
         });
       };
       // A cold/slow mobile connection must not produce a blank flipping card.

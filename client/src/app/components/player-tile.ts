@@ -9,6 +9,7 @@ import {
   OnDestroy,
   computed,
   input,
+  output,
   signal,
 } from '@angular/core';
 import { Card, PlayerState } from '@flip7/shared';
@@ -28,38 +29,6 @@ import { MatIconModule } from '@angular/material/icon';
     @if (player(); as p) {
       <div class="relative pt-2.5 h-full min-h-0 flex flex-col select-none">
         <!-- =============================================================== -->
-        <!-- TOP-RIGHT INTERSECTING HEARTS (1 base heart + 1 for 2nd Chance) -->
-        <!-- =============================================================== -->
-        <div
-          class="absolute top-0 right-3.5 z-30 flex items-center gap-1 pointer-events-none"
-          [title]="p.hasSecondChance ? '2 Lives (Second Chance Active)' : '1 Life'"
-        >
-          @if (p.status === 'BUSTED' && isBustSettled()) {
-            <div
-              class="w-6 h-6 rounded-full bg-[#fffdf8] border-2 border-[#e2bfb9] shadow-sm flex items-center justify-center text-[#8e706b]"
-            >
-              <mat-icon class="text-[15px] leading-none">heart_broken</mat-icon>
-            </div>
-          } @else {
-            <!-- Base Heart (Always present for active/banked/frozen players) -->
-            <div
-              class="w-6 h-6 rounded-full bg-[#fffdf8] border-2 border-[#e2bfb9] shadow-[0_2px_6px_rgba(174,41,27,0.22)] flex items-center justify-center text-[#e04d3a]"
-            >
-              <mat-icon class="text-[15px] leading-none">favorite</mat-icon>
-            </div>
-
-            <!-- Second Chance Extra Heart -->
-            @if (p.hasSecondChance) {
-              <div
-                class="w-6 h-6 rounded-full bg-[#fffdf8] border-2 border-[#e04d3a]/60 shadow-[0_2px_8px_rgba(224,77,58,0.35)] flex items-center justify-center text-[#ae291b] animate-heart-pop"
-              >
-                <mat-icon class="text-[15px] leading-none">favorite</mat-icon>
-              </div>
-            }
-          }
-        </div>
-
-        <!-- =============================================================== -->
         <!-- PLAYER MAT BODY                                                 -->
         <!-- =============================================================== -->
         <div
@@ -67,16 +36,38 @@ import { MatIconModule } from '@angular/material/icon';
           [class]="containerClasses()"
           [style.borderColor]="activeBorderColor()"
           [style.boxShadow]="activeBoxShadow()"
+          [style.--mat-border]="matBorderColor()"
+          [class.mat-active]="isActiveTurn() && p.status === 'ACTIVE'"
+          [class.mat-two-hearts]="p.hasSecondChance"
+          [class.mat-targetable]="targetable()"
+          [class.mat-target-selected]="targetSelected()"
+          [class.mat-target-muted]="targeting() && !targetable()"
         >
+          <div class="mat-hearts" role="img" [attr.aria-label]="p.hasSecondChance ? '2 chances' : p.status === 'BUSTED' ? 'No chances left' : '1 chance'">
+            @if (p.hasSecondChance) {
+              <svg class="mat-heart animate-heart-pop" [class.heart-spent]="departingCardIds().length > 0" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 21s-9-5.7-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.3-9 12-9 12Z" />
+              </svg>
+            }
+            @if (p.status === 'BUSTED' && isBustSettled()) {
+              <mat-icon class="mat-heart heart-broken">heart_broken</mat-icon>
+            } @else {
+              <svg class="mat-heart" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 21s-9-5.7-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.3-9 12-9 12Z" />
+              </svg>
+            }
+          </div>
+          @if (p.status === 'BANKED' || p.status === 'FLIP_7_WINNER' || p.status === 'FROZEN') {
+            <div class="mat-status" [class.mat-status-frozen]="p.status === 'FROZEN'">
+              {{ p.status === 'FROZEN' ? 'FROZEN' : p.status === 'FLIP_7_WINNER' ? 'FLIP 7!' : 'BANKED' }}
+            </div>
+          }
           <!-- FROZEN ICY TEXTURE OVERLAY -->
           @if (p.status === 'FROZEN') {
             <div class="absolute inset-0 pointer-events-none z-0 frozen-ice-overlay animate-freeze-in">
-              <div class="absolute -top-3 -left-3 text-[#38bdf8]/25">
-                <mat-icon class="text-4xl">ac_unit</mat-icon>
-              </div>
-              <div class="absolute -bottom-3 -right-2 text-[#0284c7]/20">
-                <mat-icon class="text-5xl">ac_unit</mat-icon>
-              </div>
+              <svg class="ice-crystals" viewBox="0 0 400 220" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0 45 32 26 20 0M32 26 60 48 77 8M32 26 8 20M60 48 48 65M400 170 362 193 382 220M362 193 337 165 315 217M362 193 392 198M337 165 350 150M172 90 200 106 221 82M200 106 192 134 218 149M200 106 225 119M192 134 172 141M0 175 25 162 39 181M25 162 21 139M340 0 331 25 351 40M331 25 305 30" />
+              </svg>
             </div>
           }
 
@@ -182,15 +173,16 @@ import { MatIconModule } from '@angular/material/icon';
             </div>
           </div>
 
-          <!-- Center: Round Potential Score & Flip 7 Gauge / Status -->
+          <div class="mat-body">
+          <!-- A side rail is used only when the mat has enough width to gain hand area. -->
           <div
-            class="my-1.5 px-2.5 py-1 rounded-lg border flex items-center justify-between relative z-10 shadow-inner tabular-nums shrink-0 transition-colors"
+            class="round-rail relative z-10 tabular-nums shrink-0"
             [class]="roundBarClasses()"
           >
-            <div class="flex items-center gap-2">
+            <div class="round-value">
               <div class="flex flex-col">
                 <span class="text-[8px] sm:text-[9px] uppercase font-stamp font-bold tracking-wider text-[#8e706b] leading-tight">
-                  Round Value
+                  Round
                 </span>
                 <div class="flex items-baseline gap-1">
                   <span
@@ -206,31 +198,14 @@ import { MatIconModule } from '@angular/material/icon';
                 </div>
               </div>
 
-              @if (showFlipThreePowerup()) {
-                <div class="px-2 py-0.5 rounded bg-[#7209b7] text-[#ffdcc4] font-stamp font-bold text-[9px] uppercase tracking-wider flex items-center gap-1 shadow-xs animate-pulse">
-                  <mat-icon class="text-[11px] leading-none">bolt</mat-icon>
-                  <span>FLIP 3 ({{ flipThreeRemaining() || 1 }})</span>
-                </div>
-              } @else if (p.status === 'FROZEN') {
-                <div class="px-2 py-0.5 rounded bg-[#0284c7]/15 border border-[#38bdf8]/60 text-[#0369a1] font-stamp font-bold text-[9px] uppercase tracking-wider flex items-center gap-1">
-                  <mat-icon class="text-[11px] leading-none">ac_unit</mat-icon>
-                  <span>FROZEN</span>
-                </div>
-              } @else if (p.status === 'BANKED' || p.status === 'FLIP_7_WINNER') {
-                <div class="px-2 py-0.5 rounded bg-[#2a9d8f]/15 border border-[#2a9d8f]/40 text-[#175d54] font-stamp font-bold text-[9px] uppercase tracking-wider flex items-center gap-1">
-                  <mat-icon class="text-[11px] leading-none">check_circle</mat-icon>
-                  <span>{{ p.status === 'FLIP_7_WINNER' ? 'FLIP 7!' : 'BANKED' }}</span>
-                </div>
-              }
             </div>
 
             <!-- Flip 7 Gauge (Unique number cards count towards 7) -->
-            <div class="flex flex-col items-end">
-              <div class="flex items-center gap-1 text-[9px] sm:text-[10px] font-stamp font-bold text-[#1e1b18]">
-                <mat-icon class="text-xs text-[#f4a261]">stars</mat-icon>
-                <span>{{ uniqueNumberCount() }}/7 UNIQUE</span>
+            <div class="unique-gauge">
+              <div class="text-[9px] sm:text-[10px] font-stamp font-bold text-[#1e1b18]">
+                <span>{{ uniqueNumberCount() }}/7 <span class="unique-label">UNIQUE</span></span>
               </div>
-              <div class="flex items-center gap-1 mt-0.5">
+              <div class="unique-dots">
                 @for (idx of [0, 1, 2, 3, 4, 5, 6]; track idx) {
                   <div
                     class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full transition-all duration-200"
@@ -242,13 +217,17 @@ import { MatIconModule } from '@angular/material/icon';
           </div>
 
           <!-- Cards wrap when their visible ranks would otherwise become too narrow. -->
-          <div class="relative z-10 flex-1 min-h-0 flex flex-col justify-end pt-0.5">
+          <div class="mat-hand relative z-10 flex-1 min-h-0 flex flex-col justify-end pt-0.5">
             <div class="flex items-center justify-between text-[9px] sm:text-[10px] text-[#8e706b] font-stamp mb-1 px-0.5 tabular-nums shrink-0">
               <span>HAND ({{ visibleCards().length }})</span>
               @if (p.hasFlipSevenBonus || p.status === 'FLIP_7_WINNER') {
                 <span class="text-[#ae291b] font-bold flex items-center gap-0.5">
                   <mat-icon class="text-xs">emoji_events</mat-icon> +15 FLIP 7 BONUS!
                 </span>
+              } @else if (departingCardIds().length) {
+                <span class="text-[#ae291b] font-bold">Second Chance used</span>
+              } @else if (showFlipThreePowerup()) {
+                <span class="text-[#7209b7] font-bold">FLIP 3 · {{ flipThreeRemaining() || 1 }} left</span>
               } @else if (isBustRevealing()) {
                 <span class="text-[#ae291b] font-bold uppercase tracking-wider">
                   Duplicate Drawn — Bust!
@@ -273,7 +252,9 @@ import { MatIconModule } from '@angular/material/icon';
                     class="hand-card animate-card-slide-in"
                     [style.zIndex]="isBustCardAtIndex(idx, card) ? 35 : idx + 1"
                   >
-                    <div [class.animate-bust-card-pop]="isBustCardAtIndex(idx, card) && isBustRevealing()">
+                    <div [class.animate-bust-card-pop]="isBustCardAtIndex(idx, card) && isBustRevealing()"
+                      [class.second-chance-discard]="departingCardIds().includes(card.id)"
+                      [class.discard-shield]="card.actionType === 'SECOND_CHANCE'">
                     <app-card-view
                       [card]="card"
                       [size]="cardSize()"
@@ -286,6 +267,24 @@ import { MatIconModule } from '@angular/material/icon';
               </div>
             }
           </div>
+          </div>
+
+          @if (targetable()) {
+            <button type="button" class="mat-target-hit" (click)="chooseTarget.emit($event)"
+              [attr.aria-label]="'Apply ' + targetActionLabel() + ' to ' + p.displayName"
+              [attr.aria-pressed]="targetSelected()"></button>
+          }
+          @if (targetSelected()) {
+            <div class="target-confirmation" role="group" [attr.aria-label]="'Confirm target ' + p.displayName">
+              <span>{{ targetActionLabel() }} <strong>{{ p.displayName }}</strong>?</span>
+              <button type="button" class="target-confirm" (click)="confirmTarget.emit()" [attr.aria-label]="'Confirm ' + p.displayName">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
+              </button>
+              <button type="button" class="target-cancel" (click)="cancelTarget.emit()" aria-label="Cancel target selection">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" /></svg>
+              </button>
+            </div>
+          }
 
           <!-- Busted Stamped Overlay (Shown AFTER the busting card slide-up animation completes) -->
           @if (p.status === 'BUSTED' && isBustSettled()) {
@@ -313,6 +312,14 @@ export class PlayerTile implements OnChanges, OnDestroy {
   isFlipThreeTarget = input<boolean>(false);
   flipThreeRemaining = input<number>(0);
   turnRemainingSeconds = input<number | null>(null);
+  departingCardIds = input<string[]>([]);
+  targeting = input(false);
+  targetable = input(false);
+  targetSelected = input(false);
+  targetActionLabel = input('Action');
+  chooseTarget = output<MouseEvent>();
+  confirmTarget = output<void>();
+  cancelTarget = output<void>();
 
   // Two-stage bust reveal state: first slide up the busting card, then mark as busted
   isBustRevealing = signal<boolean>(false);
@@ -457,6 +464,13 @@ export class PlayerTile implements OnChanges, OnDestroy {
     return undefined;
   }
 
+  matBorderColor(): string {
+    if (this.showFlipThreePowerup()) return '#7209b7';
+    if (this.player().status === 'FROZEN') return '#9cbfce';
+    if (this.isActiveTurn()) return this.player().color;
+    return this.player().status === 'BUSTED' ? '#c8887e' : '#e2bfb9';
+  }
+
   activeBoxShadow(): string | undefined {
     const p = this.player();
     if (this.showFlipThreePowerup() || p.status === 'FROZEN') {
@@ -477,15 +491,11 @@ export class PlayerTile implements OnChanges, OnDestroy {
     }
 
     if (p.status === 'FROZEN') {
-      return `${pad} frozen-player-mat border-2 border-[#38bdf8]`;
+      return `${pad} frozen-player-mat border-2 border-[#9cbfce]`;
     }
 
     if (this.isActiveTurn()) {
       return `${pad} bg-[#fffdf8] border-2`;
-    }
-
-    if (p.status === 'BANKED' || p.status === 'FLIP_7_WINNER') {
-      return `${pad} bg-[#fffdf8] border-2 border-[#2a9d8f]/50 shadow-xs`;
     }
 
     if (p.status === 'BUSTED') {
