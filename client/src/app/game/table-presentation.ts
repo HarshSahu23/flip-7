@@ -1,8 +1,9 @@
 import { signal } from '@angular/core';
-import { ActionFeedEntry, calculateRoundPoints, Card, PublicRoomState } from '@flip7/shared';
+import { ActionFeedEntry, calculateRoundPoints, Card, PublicRoomState, ROUND_END_HOLD_MS } from '@flip7/shared';
 
 // Keep the CSS durations on the board tied to this sequence as well.
 export const TABLE_TIMING = { flip: 640, hand: 400, beat: 100, bust: 760, save: 620, settle: 160 } as const;
+export const CARD_PREPARE_TIMEOUT_MS = 2000;
 
 /** Serializes authoritative updates so a hand, turn, or dialog never outruns its card. */
 export class TablePresentation {
@@ -11,6 +12,7 @@ export class TablePresentation {
   readonly busy = signal(false);
   readonly dealingPlayerId = signal<string | null>(null);
   readonly secondChanceExit = signal<{ playerId: string; cardIds: string[] } | null>(null);
+  readonly timingScale = signal(1);
 
   private lastEventId: string | null = null;
   private roundId: string | null = null;
@@ -84,10 +86,11 @@ export class TablePresentation {
     this.reveal.set(null);
     this.dealingPlayerId.set(null);
     this.secondChanceExit.set(null);
+    this.timingScale.set(1);
   }
 
-  private wait(ms: number, callback: () => void): void {
-    if (this.reducedMotion()) { callback(); return; }
+  private wait(ms: number, callback: () => void, readingTime = false): void {
+    if (this.reducedMotion() && !readingTime) { callback(); return; }
     this.timer = setTimeout(() => { this.timer = null; callback(); }, ms);
   }
 
@@ -102,9 +105,13 @@ export class TablePresentation {
     const playEvent = (index: number): void => {
       const entry = batch.events[index];
       if (!entry) {
+        const wasFinished = ['ROUND_SUMMARY', 'GAME_OVER'].includes(this.state()?.status ?? '');
         this.state.set(batch.state);
         this.reveal.set(null);
-        this.playNextBatch();
+        this.dealingPlayerId.set(null);
+        if (!wasFinished && ['ROUND_SUMMARY', 'GAME_OVER'].includes(batch.state.status)) {
+          this.wait(ROUND_END_HOLD_MS, () => this.playNextBatch(), true);
+        } else this.playNextBatch();
         return;
       }
       if (!entry.draw || !entry.card) {
@@ -134,15 +141,23 @@ export class TablePresentation {
 
       const before = this.state()!;
       const draw = entry.draw;
+      // Bound large opening deals so online clocks do not expire during playback.
+      const scale = draw.initialDeal && draw.flipThreeRemaining === null
+        ? Math.min(1, 8 / before.players.length) : 1;
+      this.timingScale.set(scale);
       const drawerId = entry.actorId ?? draw.player.id;
       this.dealingPlayerId.set(draw.initialDeal ? drawerId : null);
       this.state.set({ ...before, status: draw.initialDeal ? 'DEALING' : 'IN_PROGRESS',
         pendingInterrupt: null, currentTurnPlayerId: drawerId });
       const generation = this.generation;
+      let revealed = false;
       const reveal = () => {
-        if (generation !== this.generation) return;
+        if (generation !== this.generation || revealed) return;
+        revealed = true;
+        if (this.timer !== null) clearTimeout(this.timer);
+        this.timer = null;
         this.reveal.set(entry);
-        this.wait(TABLE_TIMING.flip, () => {
+        this.wait(TABLE_TIMING.flip * scale, () => {
           const visible = this.state()!;
           const previousPlayer = visible.players.find((p) => p.id === draw.player.id);
           const shield = previousPlayer?.roundCards.find((c) => c.actionType === 'SECOND_CHANCE');
@@ -160,8 +175,8 @@ export class TablePresentation {
           });
           this.reveal.set(null);
           this.onEvent?.(entry);
-          const hold = TABLE_TIMING.hand + (saved ? TABLE_TIMING.save + TABLE_TIMING.beat :
-            entry.type === 'BUST' ? TABLE_TIMING.bust + TABLE_TIMING.settle : TABLE_TIMING.beat);
+          const hold = TABLE_TIMING.hand * scale + (saved ? TABLE_TIMING.save + TABLE_TIMING.beat :
+            entry.type === 'BUST' ? TABLE_TIMING.bust + TABLE_TIMING.settle : TABLE_TIMING.beat * scale);
           this.wait(hold, () => {
             if (saved) {
               this.state.update((state) => state && ({ ...state,
@@ -173,8 +188,12 @@ export class TablePresentation {
         });
       };
       // A cold/slow mobile connection must not produce a blank flipping card.
-      if (this.prepareCard) void this.prepareCard(entry.card).then(reveal, reveal);
-      else reveal();
+      if (this.prepareCard) {
+        // A stalled image request must never stall an authoritative online draw.
+        // CardView can render its built-in face while the image finishes loading.
+        this.timer = setTimeout(reveal, CARD_PREPARE_TIMEOUT_MS);
+        void this.prepareCard(entry.card).then(reveal, reveal);
+      } else reveal();
     };
     playEvent(0);
   }

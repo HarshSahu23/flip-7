@@ -74,3 +74,17 @@ test('draw events preserve the face-up hand at each reveal and exclude target re
   engine.bank('b');
   assert.equal(dealt.draw.player.status, 'ACTIVE');
 });
+
+
+test('completed rounds recycle each physical card only once', () => {
+  const engine = game(['NUM_1', 'NUM_2', 'NUM_3', 'NUM_4', 'NUM_5', 'NUM_6']);
+  engine.startRound();
+  engine.bank('b'); engine.bank('c');
+  const summary = engine.bank('a');
+  assert.equal(summary.discardPileCount, 3);
+  const next = engine.startRound(true);
+  assert.equal(next.discardPileCount, 3);
+  const cards = [...engine.getInternalState().discardPile, ...next.players.flatMap(p => p.roundCards)];
+  assert.equal(cards.length, 6);
+  assert.equal(new Set(cards.map(c => c.id)).size, 6);
+});

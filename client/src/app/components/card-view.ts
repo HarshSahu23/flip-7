@@ -19,12 +19,19 @@ import { CardPreloaderService, cardImagePath } from '../game/card-preloader.serv
             [alt]="cardAlt()"
             referrerpolicy="no-referrer"
             (error)="failedSrc.set(rawImagePath())"
+            (load)="loadedSrc.set(rawImagePath())"
             class="w-full h-full object-cover rounded-lg sm:rounded-xl"
             [class.grayscale]="isBusted() && !isBustingCard()"
             [class.opacity-45]="isBusted() && !isBustingCard()"
             loading="eager"
             decoding="async"
           />
+          @if (loadedSrc() !== rawImagePath()) {
+            <div class="absolute inset-0 flex items-center justify-center bg-[#fffdf8] text-[#1d3557] p-1 text-center font-display font-black"
+              [class]="size() === 'large' ? 'text-2xl' : 'text-[10px]'">
+              {{ card()?.label ?? 'FLIP 7' }}
+            </div>
+          }
         } @else if (card(); as c) {
           <!-- Fallback face if an image is unavailable -->
           <div
@@ -102,6 +109,7 @@ export class CardView {
   isBack = input<boolean>(false);
 
   failedSrc = signal('');
+  loadedSrc = signal('');
 
   private isMiniSize = computed(() => {
     const s = this.size();

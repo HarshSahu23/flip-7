@@ -112,3 +112,17 @@ test('forced dealing uses the queued recipient even if normal turn ownership cha
   assert.equal(room.getPublicState().players[2].roundCards.length, 4);
   assert.equal(room.getPublicState().flipThreeActive, null);
 });
+
+test('an automatic target choice starts Flip Three without another client command', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const updates = [];
+  const room = roomWithDeck(['ACT_FLIP_THREE', 'NUM_2', 'NUM_3', 'NUM_4', 'NUM_5', 'NUM_6'], updates);
+  t.after(() => room.dispose());
+  t.mock.timers.tick(30_000);
+  assert.equal(updates.length, 1);
+  assert.equal(updates[0].flipThreeActive.remainingDraws, 3);
+  for (let i = 0; i < 3; i++) t.mock.timers.tick(AUTO_DEAL_INTERVAL_MS);
+  assert.equal(updates.length, 4);
+  assert.equal(room.getPublicState().flipThreeActive, null);
+  assert.equal(room.getPublicState().status, 'IN_PROGRESS');
+});

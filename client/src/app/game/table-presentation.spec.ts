@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createOfficialDeck, Flip7GameEngine } from '@flip7/shared';
-import { TablePresentation, TABLE_TIMING } from './table-presentation';
+import { createOfficialDeck, Flip7GameEngine, PublicRoomState, ROUND_END_HOLD_MS } from '@flip7/shared';
+import { TablePresentation, TABLE_TIMING, CARD_PREPARE_TIMEOUT_MS } from './table-presentation';
 
-function game(keys: string[]) {
+function createGame(keys: string[], mode: PublicRoomState['mode']) {
   const engine = new Flip7GameEngine({
-    roomId: 'test', mode: 'OFFLINE', targetPoints: 200, maxPlayers: 3, hostPlayerId: 'a',
+    roomId: 'test', mode, targetPoints: 200, maxPlayers: 3, hostPlayerId: 'a',
     initialPlayers: ['a', 'b', 'c'].map((id) => ({ id, displayName: id })),
   }, () => 0);
   const deck = createOfficialDeck();
@@ -16,7 +16,8 @@ function game(keys: string[]) {
   return engine;
 }
 
-describe('table presentation timing', () => {
+describe.each(['OFFLINE', 'ONLINE_PRIVATE'] as const)('%s table presentation timing', (mode) => {
+  const game = (keys: string[]) => createGame(keys, mode);
   let table: TablePresentation;
   beforeEach(() => { vi.useFakeTimers(); table = new TablePresentation(); });
   afterEach(() => { table.dispose(); vi.useRealTimers(); });
@@ -70,6 +71,8 @@ describe('table presentation timing', () => {
     vi.advanceTimersByTime(1);
     expect(table.state()?.status).toBe('ROUND_SUMMARY');
     expect(table.reveal()).toBeNull();
+    expect(table.busy()).toBe(true);
+    vi.advanceTimersByTime(ROUND_END_HOLD_MS);
     expect(table.busy()).toBe(false);
   });
 
@@ -82,6 +85,8 @@ describe('table presentation timing', () => {
     expect(table.state()?.roundHistory).toHaveLength(1);
     expect(table.state()?.status).toBe('ROUND_SUMMARY');
     expect(table.reveal()).toBeNull();
+    expect(table.busy()).toBe(true);
+    vi.advanceTimersByTime(ROUND_END_HOLD_MS);
     expect(vi.getTimerCount()).toBe(0);
     expect(events.slice(-2)).toEqual(['BANK', 'ROUND_END']);
   });
@@ -146,7 +151,7 @@ describe('table presentation timing', () => {
     table.update(game(['NUM_1', 'NUM_2', 'NUM_3']).startRound());
     expect(table.busy()).toBe(true);
     expect(table.reveal()).toBeNull();
-    vi.advanceTimersByTime(2000);
+    vi.advanceTimersByTime(CARD_PREPARE_TIMEOUT_MS - 1);
     expect(table.state()?.players.every((p) => p.roundCards.length === 0)).toBe(true);
     ready(); await loaded;
     expect(table.reveal()?.card?.key).toBe('NUM_1');
@@ -190,4 +195,61 @@ describe('table presentation timing', () => {
     expect(table.state()!.players[1].hasSecondChance).toBe(false);
     expect(table.state()!.currentTurnPlayerId).toBe('c');
   });
+  it.each([false, true])('holds a completed banked round for reading with reduced motion %s', (reduced) => {
+    table = new TablePresentation(() => reduced);
+    const engine = game(['NUM_1', 'NUM_2', 'NUM_3']);
+    table.update(engine.startRound()); vi.runAllTimers();
+    table.update(engine.bank('b')); table.update(engine.bank('c')); table.update(engine.bank('a'));
+    expect(table.state()?.players.every(p => p.status === 'BANKED')).toBe(true);
+    expect(table.busy()).toBe(true);
+    vi.advanceTimersByTime(ROUND_END_HOLD_MS - 1);
+    expect(table.busy()).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(table.busy()).toBe(false);
+  });
+
+  it.each([false, true])('shows all seven number cards before the jackpot summary with reduced motion %s', (reduced) => {
+    table = new TablePresentation(() => reduced);
+    const engine = game(['NUM_1', 'NUM_2', 'NUM_3', 'NUM_4', 'NUM_5', 'NUM_6', 'NUM_7', 'NUM_8', 'NUM_9']);
+    table.update(engine.startRound()); vi.runAllTimers();
+    table.update(engine.hit('b')); vi.runAllTimers();
+    table.update(engine.bank('c')); table.update(engine.bank('a'));
+    for (let draw = 0; draw < 4; draw++) { table.update(engine.hit('b')); vi.runAllTimers(); }
+    table.update(engine.hit('b'));
+    if (!reduced) vi.advanceTimersByTime(TABLE_TIMING.flip + TABLE_TIMING.hand + TABLE_TIMING.beat);
+    expect(table.state()?.players[1].numberCards).toHaveLength(7);
+    expect(table.state()?.players[1].status).toBe('FLIP_7_WINNER');
+    expect(table.busy()).toBe(true);
+    vi.advanceTimersByTime(ROUND_END_HOLD_MS);
+    expect(table.busy()).toBe(false);
+  });
+
+  it('continues forced draws when a card image never becomes ready', async () => {
+    const engine = game(['NUM_1', 'NUM_2', 'NUM_3', 'ACT_FLIP_THREE', 'NUM_4', 'NUM_5', 'NUM_6']);
+    table.update(engine.startRound()); vi.runAllTimers();
+    table.update(engine.hit('b')); vi.runAllTimers();
+    table.update(engine.selectActionTarget('c', 'b'));
+    table.dispose();
+    table = new TablePresentation(() => false, () => new Promise<void>(() => { /* Simulate an image request that never settles. */ }));
+    table.update(engine.getPublicState());
+    for (let draw = 0; draw < 3; draw++) table.update(engine.advanceFlipThree());
+    await vi.runAllTimersAsync();
+    expect(table.state()?.players[2].numberCards).toHaveLength(4);
+    expect(table.state()?.flipThreeActive).toBeNull();
+    expect(table.busy()).toBe(false);
+  });
+
+  it('finishes a maximum-size opening deal before the online turn deadline', () => {
+    const count = mode === 'OFFLINE' ? 255 : 63;
+    const initialPlayers = Array.from({ length: count }, (_, i) => ({ id: `p${i}`, displayName: `Player ${i}` }));
+    const engine = new Flip7GameEngine({ roomId: 'large', mode, maxPlayers: count,
+      targetPoints: 200, hostPlayerId: 'p0', initialPlayers }, () => 0);
+    const number = createOfficialDeck().find(card => card.key === 'NUM_1')!;
+    engine.getInternalState().drawPile = initialPlayers.map((_, i) => ({ ...number, id: `opening-${i}` }));
+    table.update(engine.startRound());
+    vi.advanceTimersByTime(10_000);
+    expect(table.busy()).toBe(false);
+    expect(table.state()?.players.every(player => player.roundCards.length === 1)).toBe(true);
+  });
+
 });

@@ -1,8 +1,8 @@
 <div
   class="game-shell relative w-full h-dvh overflow-hidden flex flex-col bg-tabletop-linen text-[#1e1b18] select-none font-body"
   [attr.data-motion]="motion.preference()"
-  [style.--card-flip-duration]="timing.flip + 'ms'"
-  [style.--hand-slide-duration]="timing.hand + 'ms'"
+  [style.--card-flip-duration]="timing.flip * dealTimingScale() + 'ms'"
+  [style.--hand-slide-duration]="timing.hand * dealTimingScale() + 'ms'"
   [style.--bust-duration]="timing.bust + 'ms'"
   [style.--save-duration]="timing.save + 'ms'"
   [class.animate-screen-shake]="isScreenShaking()"
@@ -98,7 +98,7 @@
     <!-- Zone 3: Primary Action / Sound Toggle & Mobile Rules Shortcut -->
     <div class="flex items-center gap-2 shrink-0">
       @if (isBoardActive()) {
-        <button type="button" (click)="toggleDrawer('leaderboard')" aria-label="Leaderboard" title="Leaderboard"
+        <button type="button" (click)="toggleDrawer('leaderboard')" aria-label="Leaderboard" appPressTooltip="Leaderboard · table standings"
           [attr.aria-expanded]="activeDrawer() === 'leaderboard'"
           class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#faf2ed] hover:bg-[#eee7e1] border border-[#e2bfb9] text-xs font-stamp font-bold flex items-center gap-1.5 cursor-pointer">
           <mat-icon class="text-sm">leaderboard</mat-icon>
@@ -110,10 +110,11 @@
           type="button"
           (click)="showRulesModal.set(true)"
           aria-label="Rules"
+          appPressTooltip="Official Flip 7 rules"
           class="md:hidden px-2.5 py-1.5 rounded-lg bg-[#faf2ed] hover:bg-[#eee7e1] border border-[#e2bfb9] text-xs font-stamp font-bold text-[#5a413d] flex items-center gap-1 cursor-pointer transition whitespace-nowrap shrink-0"
         >
           <mat-icon class="text-sm">menu_book</mat-icon>
-          <span class="hidden min-[360px]:inline">Rules</span>
+          <span class="hidden sm:inline">Rules</span>
         </button>
       }
 
@@ -122,7 +123,7 @@
         (click)="motion.toggle()"
         [attr.aria-label]="motion.reduced() ? 'Enable full animations' : 'Reduce animations'"
         [attr.aria-pressed]="!motion.reduced()"
-        [title]="motion.reduced() ? 'Reduced motion is active. Click for full card animations.' : 'Full card animations are active. Click to reduce motion.'"
+        [appPressTooltip]="motion.reduced() ? 'Motion reduced · tap to enable' : 'Motion on · tap to reduce'"
         class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#faf2ed] hover:bg-[#eee7e1] border border-[#e2bfb9] text-xs font-stamp font-bold text-[#1e1b18] flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0"
       >
         <mat-icon class="text-sm">{{ motion.reduced() ? 'motion_photos_off' : 'animation' }}</mat-icon>
@@ -133,6 +134,7 @@
         type="button"
         (click)="toggleSound()"
         [attr.aria-label]="isMuted() ? 'Unmute audio' : 'Mute audio'"
+        [appPressTooltip]="isMuted() ? 'Sound muted · tap to unmute' : 'Sound on · tap to mute'"
         class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#faf2ed] hover:bg-[#eee7e1] border border-[#e2bfb9] text-xs font-stamp font-bold text-[#1e1b18] flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0"
       >
         <mat-icon class="text-sm">{{ isMuted() ? 'volume_off' : 'volume_up' }}</mat-icon>
@@ -147,7 +149,7 @@
   @if (isBoardActive() && roomState(); as state) {
     <!-- Sub-toolbar for Analytics, Action Feed, History, and Room Invite -->
     <div class="table-toolbar px-3 sm:px-6 py-2 bg-[#faf2ed]/85 border-b border-[#e2bfb9]/60 flex flex-wrap items-center justify-between gap-2 shrink-0 z-10 tabular-nums">
-      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs text-[#5a413d]">
+      <div class="table-context flex flex-wrap items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs text-[#5a413d]">
         @if (state.mode !== 'OFFLINE') {
           <span class="font-stamp font-bold text-[#1e1b18]">ROOM {{ state.roomId }}</span>
           <span aria-hidden="true">·</span>
@@ -176,13 +178,13 @@
       </div>
 
       <!-- Analytical & Feed Drawer Toggles -->
-      <div class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto max-w-full">
+      <div class="table-tools flex items-center gap-1 sm:gap-1.5 max-w-full">
         <button
           type="button"
           (click)="toggleDrawer('matrix')"
           class="px-2 sm:px-3 py-1 rounded-lg border text-[11px] sm:text-xs font-stamp font-bold transition flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
-          [class]="activeDrawer() === 'matrix' 
-            ? 'bg-[#ae291b] text-white border-[#ae291b]' 
+          [class]="activeDrawer() === 'matrix'
+            ? 'bg-[#ae291b] text-white border-[#ae291b]'
             : 'bg-[#fffdf8] hover:bg-[#eee7e1] border-[#e2bfb9] text-[#1e1b18]'"
         >
           <mat-icon class="text-sm">analytics</mat-icon>
@@ -193,8 +195,8 @@
           type="button"
           (click)="toggleDrawer('feed')"
           class="px-2 sm:px-3 py-1 rounded-lg border text-[11px] sm:text-xs font-stamp font-bold transition flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
-          [class]="activeDrawer() === 'feed' 
-            ? 'bg-[#1d3557] text-white border-[#1d3557]' 
+          [class]="activeDrawer() === 'feed'
+            ? 'bg-[#1d3557] text-white border-[#1d3557]'
             : 'bg-[#fffdf8] hover:bg-[#eee7e1] border-[#e2bfb9] text-[#1e1b18]'"
         >
           <mat-icon class="text-sm">history</mat-icon>
@@ -206,8 +208,8 @@
           (click)="toggleDrawer('history')"
           aria-label="History"
           class="px-2 sm:px-3 py-1 rounded-lg border text-[11px] sm:text-xs font-stamp font-bold transition flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
-          [class]="activeDrawer() === 'history' 
-            ? 'bg-[#2a9d8f] text-white border-[#2a9d8f]' 
+          [class]="activeDrawer() === 'history'
+            ? 'bg-[#2a9d8f] text-white border-[#2a9d8f]'
             : 'bg-[#fffdf8] hover:bg-[#eee7e1] border-[#e2bfb9] text-[#1e1b18]'"
         >
           <mat-icon class="text-sm">history</mat-icon>
@@ -218,7 +220,7 @@
           type="button"
           (click)="showRulesModal.set(true)"
           class="px-2 sm:px-2.5 py-1 rounded-lg bg-[#fffdf8] hover:bg-[#eee7e1] border border-[#e2bfb9] text-[11px] sm:text-xs font-stamp font-bold text-[#5a413d] flex items-center gap-1 cursor-pointer transition whitespace-nowrap shrink-0"
-          title="Official Rules"
+          aria-label="Official Rules" appPressTooltip="Official Flip 7 rules"
         >
           <mat-icon class="text-sm">help_outline</mat-icon>
           <span class="hidden sm:inline">Rules</span>
@@ -287,7 +289,7 @@
 
           <div class="mt-2 text-[11px] sm:text-xs font-stamp font-bold text-center min-h-[18px]">
             @if (targetInterrupt()) {
-              <span class="text-[#8b4c11]">{{ targetActionLabel() }} · {{ canChooseTarget() ? 'Choose a highlighted player below' : targetSourceName() + ' is choosing a player' }}</span>
+              <span class="text-[#8b4c11]">{{ targetSourceName() }} drew {{ targetActionLabel() }} · {{ canChooseTarget() ? 'Choose a player' : 'Choosing a player' }}</span>
             } @else if (isInitialDealChoreographyActive()) {
               <span class="text-[#8b4c11] flex items-center gap-1 justify-center">
                 <mat-icon class="text-sm animate-spin">autorenew</mat-icon>
@@ -354,7 +356,7 @@
             </kbd>
           </button>
 
-          <div class="col-span-2 font-stamp text-[10px] text-center text-[#8e706b]">
+          <div class="control-caption col-span-2 font-stamp text-[10px] text-center text-[#8e706b]">
             @if (targetInterrupt()) {
               <span>{{ canChooseTarget() ? 'Choose a highlighted player' : 'Waiting for ' + targetSourceName() + ' to choose' }}</span>
             } @else if (isInitialDealChoreographyActive()) {
@@ -366,7 +368,7 @@
             } @else if (isOnlineMode() && isMyTurn()) {
               <span>Your turn · Auto-banks in {{ turnRemainingSeconds() ?? 30 }}s</span>
             } @else {
-              <span>{{ activePlayer()?.displayName }} · {{ activePlayer()?.roundScore ?? 0 }} pts · Pass & play</span>
+              <span class="hidden md:inline">{{ activePlayer()?.displayName }} · {{ activePlayer()?.roundScore ?? 0 }} pts · Pass & play</span>
             }
           </div>
         </div>
@@ -376,9 +378,18 @@
         <div class="target-prompt" role="status" aria-live="polite">
           <mat-icon>{{ interrupt.actionType === 'FREEZE' ? 'ac_unit' : interrupt.actionType === 'FLIP_THREE' ? 'bolt' : 'favorite' }}</mat-icon>
           <div>
-            <strong>{{ targetActionLabel() }} · {{ canChooseTarget() ? 'Choose a player at the table' : targetSourceName() + ' is choosing a player' }}</strong>
+            <strong>{{ targetSourceName() }} drew {{ targetActionLabel() }} · {{ canChooseTarget() ? 'Choose a player' : 'Choosing a player' }}</strong>
             <p>{{ interrupt.actionType === 'FREEZE' ? 'They bank their round points and sit out this round.' : interrupt.actionType === 'FLIP_THREE' ? 'They draw three cards automatically, stopping if they bust.' : 'Give your extra Second Chance to another player.' }} {{ canChooseTarget() ? 'Select a highlighted mat.' : '' }}</p>
           </div>
+        </div>
+      }
+
+      @if ((state.status === 'ROUND_SUMMARY' || state.status === 'GAME_OVER') && isAnimating()) {
+        <div class="round-outcome" role="status" aria-live="polite">
+          @if (state.roundHistory[0]; as round) {
+            <strong>{{ round.reason === 'FLIP_7_ACHIEVED' ? round.flipSevenTriggeredBy + ' flipped 7!' : 'Round high: ' + round.winnerName }}</strong>
+            <span>Round {{ state.roundNumber }} complete</span>
+          }
         </div>
       }
 
@@ -389,7 +400,7 @@
         @for (player of state.players; track player.id; let idx = $index) {
           <app-player-tile
             [player]="player"
-            [isActiveTurn]="(isInitialDealChoreographyActive() ? dealingSpotlightPlayerId() === player.id : state.currentTurnPlayerId === player.id) && (state.status === 'DEALING' || state.status === 'IN_PROGRESS')"
+            [isActiveTurn]="activePlayer()?.id === player.id && (state.status === 'DEALING' || state.status === 'IN_PROGRESS' || state.status === 'AWAITING_ACTION_TARGET')"
             [isDealer]="state.dealerIndex === idx"
             [isInitialDeal]="state.status === 'DEALING' || isInitialDealChoreographyActive()"
             [isMyPlayer]="session.myPlayerId() === player.id && isOnlineMode()"
@@ -400,7 +411,7 @@
             [flipThreeRemaining]="state.flipThreeActive?.targetPlayerId === player.id ? (state.flipThreeActive?.remainingDraws || 0) : 0"
             [turnRemainingSeconds]="state.currentTurnPlayerId === player.id && !isInitialDealChoreographyActive() ? turnRemainingSeconds() : null"
             [departingCardIds]="secondChanceExit()?.playerId === player.id ? secondChanceExit()!.cardIds : []"
-            [targeting]="canChooseTarget()"
+            [targeting]="canChooseTarget() && targetInterrupt()?.sourcePlayerId !== player.id"
             [targetable]="canChooseTarget() && (targetInterrupt()?.eligibleTargetIds?.includes(player.id) ?? false)"
             [targetSelected]="canChooseTarget() && selectedTargetId() === player.id"
             [targetActionLabel]="targetActionLabel()"
@@ -487,9 +498,9 @@
     <!-- VIEW 3: ARTISANAL TABLETOP LANDING / MODE SELECTION SCREEN -->
     <!-- ======================================================================= -->
     <main class="landing-page flex-1 overflow-y-auto p-4 sm:p-6 md:p-10 flex flex-col items-center justify-center">
-      <div class="w-full max-w-5xl mx-auto flex flex-col items-center text-center space-y-6 sm:space-y-8">
+      <div class="landing-content w-full max-w-5xl mx-auto flex flex-col items-center text-center space-y-6 sm:space-y-8">
         <!-- Editorial Kicker -->
-        <div class="text-[11px] sm:text-xs font-stamp font-bold uppercase tracking-widest text-[#8e706b]">
+        <div class="landing-kicker text-[11px] sm:text-xs font-stamp font-bold uppercase tracking-widest text-[#8e706b]">
           A LITTLE LUCK · A LITTLE STRATEGY · A LOT OF FUN
         </div>
 
@@ -498,8 +509,9 @@
           <h1 class="text-4xl sm:text-5xl md:text-6xl font-display font-black text-[#1e1b18] tracking-tight leading-none">
             FLIP <span class="text-[#ae291b] italic">7</span>
           </h1>
-          <p class="text-sm sm:text-base md:text-lg text-[#5a413d] max-w-2xl mx-auto leading-relaxed px-2">
-            The high-stakes press-your-luck card game of unique ranks, tactical action interrupts, and instant busts. Collect seven distinct numbers for an automatic +15 jackpot or bank your points before drawing a duplicate.
+          <p class="landing-description text-sm sm:text-base md:text-lg text-[#5a413d] max-w-2xl mx-auto leading-relaxed px-2">
+            <span class="md:hidden">Push your luck. Bank your points.</span>
+            <span class="hidden md:inline">The high-stakes press-your-luck card game of unique ranks, tactical action interrupts, and instant busts. Collect seven distinct numbers for an automatic +15 jackpot or bank your points before drawing a duplicate.</span>
           </p>
         </div>
 
@@ -523,18 +535,18 @@
         </div>
 
         <!-- Primary Mode Selection Cards (Play Offline vs Play Online) -->
-        <div class="w-full max-w-3xl grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 text-left pt-1 sm:pt-2">
-          <!-- Mode 1: Play Offline (Pass & Play) -->
+        <div class="mode-grid w-full max-w-3xl grid grid-cols-2 gap-4 sm:gap-5 text-left pt-1 sm:pt-2">
+          <!-- Mode 1: Play Offline -->
           <div class="mode-card bg-[#fffdf8] border border-[#e2bfb9] rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-5">
             <div class="space-y-2">
               <div class="text-xs font-stamp font-bold uppercase tracking-wider text-[#8b4c11]">
-                Local Tabletop · 2 to 8 Players
+                Local Tabletop · 2–{{ maxOfflinePlayers }} Players
               </div>
               <h2 class="text-lg sm:text-xl font-display font-black text-[#1e1b18] tracking-tight">
-                Play Offline (Pass & Play)
+                Play Offline
               </h2>
               <p class="text-xs text-[#5a413d] leading-relaxed">
-                Gather around a single phone, tablet, laptop, or desktop screen. Share the table, take turns flipping cards, and see who can reach the target first.
+                One screen. Friends around the table.
               </p>
             </div>
             <button
@@ -544,7 +556,7 @@
             >
               <span class="flex items-center gap-2">
                 <mat-icon class="text-base">weekend</mat-icon>
-                <span>Play Offline (Pass & Play)</span>
+                <span>Play Offline</span>
               </span>
               <mat-icon class="text-base">arrow_forward</mat-icon>
             </button>
@@ -554,13 +566,13 @@
           <div class="mode-card bg-[#fffdf8] border border-[#e2bfb9] rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-5">
             <div class="space-y-2">
               <div class="text-xs font-stamp font-bold uppercase tracking-wider text-[#1d3557]">
-                Play Together · 2 to 6 Players
+                Play Together · 2–{{ maxOnlinePlayers }} Players
               </div>
               <h2 class="text-lg sm:text-xl font-display font-black text-[#1e1b18] tracking-tight">
-                Play Online (Multiplayer)
+                Play Online
               </h2>
               <p class="text-xs text-[#5a413d] leading-relaxed">
-                Create a private room, invite your friends, or find a table and play together online.
+                Invite friends or find a table online.
               </p>
             </div>
             <button
@@ -570,7 +582,7 @@
             >
               <span class="flex items-center gap-2">
                 <mat-icon class="text-base">public</mat-icon>
-                <span>Play Online (Lobby & Queue)</span>
+                <span>Play Online</span>
               </span>
               <mat-icon class="text-base">arrow_forward</mat-icon>
             </button>

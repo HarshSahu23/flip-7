@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, output, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, FormArray, Validators } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
+import { clampPlayerCount, MAX_OFFLINE_PLAYERS } from '@flip7/shared';
+import { PlayerCountControl } from './player-count-control';
 
 export interface SetupResult {
   players: { name: string; color: string; avatarSeed: string }[];
@@ -32,7 +34,7 @@ const DEFAULT_NAMES = [
 @Component({
   selector: 'app-setup-modal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, MatIconModule],
+  imports: [ReactiveFormsModule, MatIconModule, PlayerCountControl],
   template: `
     <div class="fixed inset-0 z-50 bg-[#1e1b18]/60 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4 select-none font-body">
       <div class="w-full max-w-2xl bg-[#fff8f4] border border-[#e2bfb9] rounded-2xl shadow-[0_20px_50px_rgba(30,27,24,0.3)] overflow-hidden flex flex-col max-h-[92dvh]">
@@ -46,7 +48,7 @@ const DEFAULT_NAMES = [
               <h1 class="text-base sm:text-xl font-display font-black text-[#1e1b18] tracking-tight truncate">
                 Pass & Play Offline Setup
               </h1>
-              <p class="text-[11px] sm:text-xs text-[#5a413d] truncate">Local tabletop match · Single-screen living room mode</p>
+              <p class="hidden md:block text-[11px] sm:text-xs text-[#5a413d] truncate">Local tabletop match · Single-screen living room mode</p>
             </div>
           </div>
 
@@ -66,22 +68,9 @@ const DEFAULT_NAMES = [
           <div class="space-y-2">
             <div class="text-xs font-stamp font-bold uppercase tracking-wider text-[#1e1b18] flex items-center gap-1.5">
               <mat-icon class="text-sm text-[#8e706b]">group</mat-icon>
-              <span>Number of Players (2 to 8)</span>
+              <span>Number of Players</span>
             </div>
-            <div class="grid grid-cols-7 gap-1.5 sm:gap-2">
-              @for (count of [2, 3, 4, 5, 6, 7, 8]; track count) {
-                <button
-                  type="button"
-                  (click)="setPlayerCount(count)"
-                  class="py-2 sm:py-2.5 rounded-xl border text-xs sm:text-sm font-display font-extrabold transition cursor-pointer"
-                  [class]="playerCount() === count 
-                    ? 'bg-[#ae291b] border-[#ae291b] text-white shadow-sm' 
-                    : 'bg-[#faf2ed] border-[#e2bfb9] text-[#1e1b18] hover:bg-[#eee7e1]'"
-                >
-                  {{ count }}
-                </button>
-              }
-            </div>
+            <app-player-count-control [value]="playerCount()" [maximum]="maxPlayers" (valueChange)="setPlayerCount($event)" />
           </div>
 
           <!-- Target Score Selector -->
@@ -96,8 +85,8 @@ const DEFAULT_NAMES = [
                   type="button"
                   (click)="targetScoreControl.setValue(target)"
                   class="py-2 sm:py-2.5 rounded-xl border text-sm font-display font-extrabold transition flex flex-col items-center justify-center cursor-pointer"
-                  [class]="targetScoreControl.value === target 
-                    ? 'bg-[#fffdf8] border-[#ae291b] text-[#ae291b] shadow-sm ring-2 ring-[#ae291b]/20' 
+                  [class]="targetScoreControl.value === target
+                    ? 'bg-[#fffdf8] border-[#ae291b] text-[#ae291b] shadow-sm ring-2 ring-[#ae291b]/20'
                     : 'bg-[#faf2ed] border-[#e2bfb9] text-[#5a413d] hover:bg-[#eee7e1]'"
                 >
                   <span class="text-sm sm:text-base font-black">{{ target }} PTS</span>
@@ -114,9 +103,8 @@ const DEFAULT_NAMES = [
             <div class="text-xs font-stamp font-bold uppercase tracking-wider text-[#1e1b18] flex items-center justify-between">
               <span class="flex items-center gap-1.5">
                 <mat-icon class="text-sm text-[#8e706b]">badge</mat-icon>
-                <span>Player Order & Identities</span>
+                <span>Player Identities</span>
               </span>
-              <span class="text-[10px] text-[#8e706b] font-normal">Clockwise seats</span>
             </div>
 
             <form [formGroup]="setupForm" class="space-y-2.5">
@@ -124,21 +112,26 @@ const DEFAULT_NAMES = [
                 @for (playerGroup of playersArray.controls; track $index; let idx = $index) {
                   <div
                     [formGroupName]="idx"
-                    class="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 p-3 rounded-xl bg-[#fffdf8] border border-[#e2bfb9] shadow-xs hover:border-[#8e706b] transition"
+                    class="setup-player-row flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 p-3 rounded-xl bg-[#fffdf8] border border-[#e2bfb9] shadow-xs hover:border-[#8e706b] transition"
                   >
                     <div class="flex items-center gap-2.5 flex-1 min-w-0">
                       <div class="relative shrink-0">
-                        <div
-                          class="w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 border-white shadow-sm flex items-center justify-center font-display font-black text-white text-xs sm:text-sm"
+                        <button type="button"
+                          (click)="toggleColorPicker(idx)"
+                          [attr.aria-label]="'Choose color for player ' + (idx + 1)"
+                          [attr.aria-expanded]="activeColorPicker() === idx"
+                          [attr.aria-controls]="'player-colors-' + idx"
+                          class="setup-avatar w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 border-white shadow-sm flex items-center justify-center font-display font-black text-white text-xs sm:text-sm"
                           [style.backgroundColor]="playerGroup.get('color')?.value"
                         >
                           {{ idx + 1 }}
-                        </div>
+                        </button>
                       </div>
 
                       <div class="flex-1 min-w-0">
                         <input
                           type="text"
+                          [attr.aria-label]="'Player ' + (idx + 1) + ' name'"
                           formControlName="name"
                           [placeholder]="'Player ' + (idx + 1)"
                           maxlength="20"
@@ -147,12 +140,12 @@ const DEFAULT_NAMES = [
                       </div>
                     </div>
 
-                    <div class="flex items-center justify-end sm:justify-start gap-1.5 shrink-0 pl-10 sm:pl-0">
+                    <div class="setup-color-picker" [class.color-picker-open]="activeColorPicker() === idx" [id]="'player-colors-' + idx">
                       @for (col of presetColors; track col) {
                         <button
                           type="button"
-                          (click)="playerGroup.get('color')?.setValue(col)"
-                          class="w-5 h-5 rounded-full transition-transform hover:scale-125 border border-white/80 cursor-pointer"
+                          (click)="playerGroup.get('color')?.setValue(col); activeColorPicker.set(null)"
+                          class="setup-color-swatch rounded-full transition-transform hover:scale-110 border border-white/80 cursor-pointer"
                           [style.backgroundColor]="col"
                           [class.ring-2]="playerGroup.get('color')?.value === col"
                           [class.ring-[#1e1b18]]="playerGroup.get('color')?.value === col"
@@ -192,6 +185,8 @@ export class SetupModal {
   backToHome = output<void>();
 
   presetColors = PRESET_COLORS;
+  readonly maxPlayers = MAX_OFFLINE_PLAYERS;
+  activeColorPicker = signal<number | null>(null);
   playerCount = signal(3);
   targetScoreControl = new FormControl<number>(200, { nonNullable: true });
 
@@ -208,10 +203,11 @@ export class SetupModal {
   }
 
   private initPlayers(count: number): void {
+    count = clampPlayerCount(count, this.maxPlayers);
     this.playerCount.set(count);
-    this.playersArray.clear();
-
-    for (let i = 0; i < count; i++) {
+    this.activeColorPicker.set(null);
+    while (this.playersArray.length > count) this.playersArray.removeAt(this.playersArray.length - 1);
+    for (let i = this.playersArray.length; i < count; i++) {
       const group = new FormGroup({
         name: new FormControl(DEFAULT_NAMES[i] || `Player ${i + 1}`, {
           nonNullable: true,
@@ -228,6 +224,10 @@ export class SetupModal {
 
   setPlayerCount(count: number): void {
     this.initPlayers(count);
+  }
+
+  toggleColorPicker(index: number): void {
+    this.activeColorPicker.update((active) => active === index ? null : index);
   }
 
   submitSetup(): void {

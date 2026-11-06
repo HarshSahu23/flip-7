@@ -13,7 +13,7 @@ import {
   afterRenderEffect,
 } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { ActionFeedEntry } from '@flip7/shared';
+import { ActionFeedEntry, MAX_OFFLINE_PLAYERS, MAX_ONLINE_PLAYERS } from '@flip7/shared';
 import { GameSessionAdapter } from './core/sessions/game-session.adapter';
 import { ActiveSessionCoordinatorService } from './core/sessions/active-session-coordinator.service';
 import { RuntimeConfigService } from './core/config/runtime-config.service';
@@ -25,6 +25,7 @@ import { TablePresentation, TABLE_TIMING } from './game/table-presentation';
 import { MotionPreferencesService } from './game/motion-preferences.service';
 import { CardView } from './components/card-view';
 import { PlayerTile } from './components/player-tile';
+import { PressTooltip } from './components/press-tooltip';
 import { OddsMatrixDrawer } from './components/odds-matrix-drawer';
 import { ActionFeedDrawer } from './components/action-feed-drawer';
 import { HistoryDrawer } from './components/history-drawer';
@@ -44,6 +45,7 @@ export type ScreenView = 'HOME' | 'OFFLINE_SETUP' | 'ONLINE_LOBBY' | 'BOARD';
   imports: [
     CardView,
     PlayerTile,
+    PressTooltip,
     OddsMatrixDrawer,
     ActionFeedDrawer,
     HistoryDrawer,
@@ -63,6 +65,8 @@ export type ScreenView = 'HOME' | 'OFFLINE_SETUP' | 'ONLINE_LOBBY' | 'BOARD';
   styleUrl: './app.css',
 })
 export class App implements OnInit, OnDestroy {
+  readonly maxOfflinePlayers = MAX_OFFLINE_PLAYERS;
+  readonly maxOnlinePlayers = MAX_ONLINE_PLAYERS;
   public session = inject(GameSessionAdapter);
   private coordinator = inject(ActiveSessionCoordinatorService);
   public runtimeConfig = inject(RuntimeConfigService);
@@ -95,6 +99,7 @@ export class App implements OnInit, OnDestroy {
   readonly roomState = this.presentation.state;
   readonly centerReveal = this.presentation.reveal;
   readonly secondChanceExit = this.presentation.secondChanceExit;
+  readonly dealTimingScale = this.presentation.timingScale;
   readonly isAnimating = this.presentation.busy;
   readonly dealingSpotlightPlayerId = this.presentation.dealingPlayerId;
   readonly isInitialDealChoreographyActive = computed(() => this.dealingSpotlightPlayerId() !== null);
@@ -123,8 +128,8 @@ export class App implements OnInit, OnDestroy {
     if (this.isInitialDealChoreographyActive() && this.dealingSpotlightPlayerId()) {
       return s.players.find((p) => p.id === this.dealingSpotlightPlayerId()) || null;
     }
-    if (!s.currentTurnPlayerId) return null;
-    return s.players.find((p) => p.id === s.currentTurnPlayerId) || null;
+    const playerId = s.pendingInterrupt?.sourcePlayerId ?? s.currentTurnPlayerId;
+    return s.players.find((p) => p.id === playerId) || null;
   });
 
   winnerPlayer = computed(() => {
@@ -379,16 +384,6 @@ export class App implements OnInit, OnDestroy {
     const player = this.activePlayer();
     if (!player) return;
 
-    const pts = player.roundScore;
-    if (typeof window !== 'undefined') {
-      this.floatingScore.set({
-        text: `+${pts}`,
-        x: window.innerWidth / 2,
-        y: window.innerHeight * 0.45,
-      });
-      this.scheduleEffect(() => this.floatingScore.set(null), 1200);
-    }
-
     this.lockPendingInput();
     this.session.bank();
   }
@@ -442,6 +437,11 @@ export class App implements OnInit, OnDestroy {
       this.triggerBustVFX();
     } else if (event.type === 'BANK') {
       sounds.playBankChime();
+      const player = this.roomState()?.players.find((p) => p.id === event.actorId);
+      if (player && typeof window !== 'undefined') {
+        this.floatingScore.set({ text: `+${player.roundScore}`, x: window.innerWidth / 2, y: window.innerHeight * 0.45 });
+        this.scheduleEffect(() => this.floatingScore.set(null), 1200);
+      }
     } else if (event.type === 'ROUND_END') {
       if (event.message.includes('JACKPOT')) {
         sounds.playFlip7Fanfare();

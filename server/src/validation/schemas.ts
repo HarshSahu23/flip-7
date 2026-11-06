@@ -1,5 +1,6 @@
 // /server/src/validation/schemas.ts
 import { z } from 'zod';
+import { MAX_ONLINE_PLAYERS, MIN_PLAYERS } from '@flip7/shared';
 
 const TargetPointsTransform = z
   .union([
@@ -13,7 +14,7 @@ const TargetPointsTransform = z
 
 export const CreateRoomSchema = z.object({
   targetPoints: TargetPointsTransform,
-  maxPlayers: z.number().int().min(2).max(6),
+  maxPlayers: z.number().int().min(MIN_PLAYERS).max(MAX_ONLINE_PLAYERS),
   displayName: z.string().trim().min(1).max(32).optional(),
 });
 
@@ -45,6 +46,6 @@ export const TargetActionSchema = z.object({
 
 export const QueueJoinSchema = z.object({
   targetPoints: TargetPointsTransform,
-  maxPlayers: z.number().int().min(2).max(6),
+  maxPlayers: z.number().int().min(MIN_PLAYERS).max(MAX_ONLINE_PLAYERS),
   displayName: z.string().trim().min(1).max(32).optional(),
 });

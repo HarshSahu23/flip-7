@@ -12,6 +12,7 @@ import {
   RoundHistoryEntry,
   CardCountStat,
 } from '../models/game.models.js';
+import { maxPlayersForMode, MIN_PLAYERS } from '../models/room-config.js';
 
 export const NUMBER_CARD_COUNTS: Record<number, number> = {
   0: 1,
@@ -425,6 +426,7 @@ export class Flip7GameEngine {
   private state: InternalEngineState;
   private randomIndexFn: (maxExclusive: number) => number;
   private pendingDrawId: string | null = null;
+  private deckGeneration = 0;
 
   constructor(
     options: {
@@ -443,6 +445,11 @@ export class Flip7GameEngine {
     },
     randomIndexFn: (maxExclusive: number) => number = (max) => Math.floor(Math.random() * max)
   ) {
+    if (!Number.isInteger(options.maxPlayers) || options.maxPlayers < MIN_PLAYERS ||
+      options.maxPlayers > maxPlayersForMode(options.mode) ||
+      (options.initialPlayers?.length ?? 0) > options.maxPlayers) {
+      throw new RangeError('Invalid player capacity for this room mode.');
+    }
     this.randomIndexFn = randomIndexFn;
     const players: PlayerState[] = (options.initialPlayers || []).map((p, idx) => ({
       id: p.id,
@@ -666,7 +673,8 @@ export class Flip7GameEngine {
       ...entry,
       ...(draw ? { draw } : {}),
     };
-    this.state.actionFeed = [item, ...this.state.actionFeed].slice(0, 100);
+    // Retain an entire opening deal even for a 255-seat offline table.
+    this.state.actionFeed = [item, ...this.state.actionFeed].slice(0, Math.max(100, this.state.config.maxPlayers * 4));
   }
 
   private drawNextCard(): Card {
@@ -679,7 +687,12 @@ export class Flip7GameEngine {
           message: `Draw pile exhausted mid-round. Reshuffled ${this.state.drawPile.length} cards from discard pile!`,
         });
       } else {
-        this.state.drawPile = shuffleDeck(createOfficialDeck(), this.randomIndexFn);
+        // Large tables can exhaust every physical card. Keep added deck instances
+        // distinct from cards still in hands so presentation keys remain unique.
+        const generation = ++this.deckGeneration;
+        this.state.drawPile = shuffleDeck(createOfficialDeck().map((card) => ({
+          ...card, id: `${card.id}_deck_${generation}`,
+        })), this.randomIndexFn);
       }
     }
     const card = this.state.drawPile.shift()!;
@@ -706,10 +719,10 @@ export class Flip7GameEngine {
       return this.getPublicState();
     }
 
-    // Collect any remaining cards in front of players into discardPile
-    for (const p of this.state.players) {
-      if (p.roundCards.length > 0) {
-        this.state.discardPile.push(...p.roundCards);
+    // Completed rounds already moved these cards to discard in finishRound.
+    if (this.state.status !== 'ROUND_SUMMARY' && this.state.status !== 'GAME_OVER') {
+      for (const p of this.state.players) {
+        if (p.roundCards.length > 0) this.state.discardPile.push(...p.roundCards);
       }
     }
 

@@ -92,8 +92,10 @@ export class GameRoom {
         this.turnTimer = null;
         this.touch();
         const nextState = this.engine.handleTurnTimeout();
-        this.onAutoStateUpdate?.(this, nextState);
+        // A timeout can select Flip Three, which must start dealing even if a
+        // notification listener fails while broadcasting the selection.
         this.syncTimers();
+        this.onAutoStateUpdate?.(this, nextState);
       }, delayMs);
     }
   }

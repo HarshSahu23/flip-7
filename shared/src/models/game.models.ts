@@ -91,7 +91,7 @@ export interface PublicRoomState {
   roundNumber: number;
   config: {
     targetPoints: number;  // e.g., 100, 150, 200, 300
-    maxPlayers: number;    // e.g., 2 to 6
+    maxPlayers: number;    // 2–255 offline; 2–63 online (see room-config.ts)
   };
   hostPlayerId: string;
   dealerIndex: number;

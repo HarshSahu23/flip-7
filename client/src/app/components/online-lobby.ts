@@ -14,11 +14,13 @@ import { AuthService } from '../core/auth/auth.service';
 import { RuntimeConfigService } from '../core/config/runtime-config.service';
 import { OnlineSocketSessionService } from '../core/sessions/online-socket-session.service';
 import { QueueWaitingCard } from './queue-waiting-card';
+import { MAX_ONLINE_PLAYERS } from '@flip7/shared';
+import { PlayerCountControl } from './player-count-control';
 
 @Component({
   selector: 'app-online-lobby',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, MatIconModule, QueueWaitingCard],
+  imports: [ReactiveFormsModule, MatIconModule, QueueWaitingCard, PlayerCountControl],
   template: `
     <div class="w-full h-full overflow-y-auto p-3 sm:p-6 md:p-8 flex flex-col items-center select-none font-body">
       <div class="w-full max-w-5xl space-y-5 sm:space-y-6 my-auto">
@@ -344,8 +346,8 @@ import { QueueWaitingCard } from './queue-waiting-card';
                         type="button"
                         (click)="selectedTargetPoints.set(pts)"
                         class="py-2 rounded-xl border text-xs font-display font-extrabold cursor-pointer transition"
-                        [class]="selectedTargetPoints() === pts 
-                          ? 'bg-[#ae291b] text-white border-[#ae291b]' 
+                        [class]="selectedTargetPoints() === pts
+                          ? 'bg-[#ae291b] text-white border-[#ae291b]'
                           : 'bg-[#faf2ed] text-[#1e1b18] border-[#e2bfb9] hover:bg-[#eee7e1]'"
                       >
                         {{ pts }} Pts
@@ -359,20 +361,7 @@ import { QueueWaitingCard } from './queue-waiting-card';
                   <div class="text-[11px] font-stamp font-bold uppercase tracking-wider text-[#5a413d]">
                     Room Size (Max Players)
                   </div>
-                  <div class="grid grid-cols-5 gap-2">
-                    @for (cnt of [2, 3, 4, 5, 6]; track cnt) {
-                      <button
-                        type="button"
-                        (click)="selectedMaxPlayers.set(cnt)"
-                        class="py-2 rounded-xl border text-xs font-display font-extrabold cursor-pointer transition"
-                        [class]="selectedMaxPlayers() === cnt 
-                          ? 'bg-[#1d3557] text-white border-[#1d3557]' 
-                          : 'bg-[#faf2ed] text-[#1e1b18] border-[#e2bfb9] hover:bg-[#eee7e1]'"
-                      >
-                        {{ cnt }}P
-                      </button>
-                    }
-                  </div>
+                  <app-player-count-control [value]="selectedMaxPlayers()" [maximum]="maxPlayers" (valueChange)="selectedMaxPlayers.set($event)" />
                 </div>
               </div>
 
@@ -470,6 +459,7 @@ export class OnlineLobby implements OnInit {
   copiedInvite = signal<boolean>(false);
 
   selectedTargetPoints = signal<number>(200);
+  readonly maxPlayers = MAX_ONLINE_PLAYERS;
   selectedMaxPlayers = signal<number>(2);
 
   nicknameControl = new FormControl<string>('Ace Hunter', { nonNullable: true });
