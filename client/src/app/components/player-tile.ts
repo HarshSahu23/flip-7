@@ -17,11 +17,12 @@ import { CardView } from './card-view';
 import { TABLE_TIMING } from '../game/table-presentation';
 import { MotionPreferencesService } from '../game/motion-preferences.service';
 import { MatIconModule } from '@angular/material/icon';
+import { MobileHand } from './mobile-hand';
 
 @Component({
   selector: 'app-player-tile',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CardView, MatIconModule],
+  imports: [CardView, MatIconModule, MobileHand],
   host: {
     class: 'block h-full min-w-0',
   },
@@ -165,8 +166,9 @@ import { MatIconModule } from '@angular/material/icon';
           </div>
 
           <div class="mat-body">
-          <!-- Cards wrap when their visible ranks would otherwise become too narrow. -->
-          <div class="mat-hand relative z-10 flex-1 min-h-0 flex flex-col justify-end pt-0.5">
+          <!-- Mobile hands expand for exploration; desktop keeps its wrapping layout. -->
+          <div class="mat-hand relative z-10 flex-1 min-h-0 flex flex-col justify-end pt-0.5"
+            [appMobileHand]="visibleCards().length" [handCardWidth]="cardSize() === 'xs' ? 42 : 48" #handRow="mobileHand">
             <div class="mat-hand-message flex items-center justify-end text-[9px] sm:text-[10px] text-[#8e706b] font-stamp mb-1 px-0.5 tabular-nums shrink-0">
 
               @if (p.hasFlipSevenBonus || p.status === 'FLIP_7_WINNER') {
@@ -195,13 +197,14 @@ import { MatIconModule } from '@angular/material/icon';
                 }
               </div>
             } @else {
-              <div #handSpread class="hand-spread" [style.gridTemplateColumns]="handGridColumns()">
+              <div #handViewport class="hand-viewport" data-hand-viewport (scroll)="handRow.onScroll($event)"
+                [attr.tabindex]="handRow.mobile() ? 0 : null" role="group" [attr.aria-label]="'Cards held by ' + p.displayName">
+              <div class="hand-spread" [style.gridTemplateColumns]="handGridColumns()">
                 @for (card of visibleCards(); track card.id; let idx = $index) {
                   <div
                     class="hand-card animate-card-slide-in"
                     [style.zIndex]="isBustCardAtIndex(idx, card) ? 35 : idx + 1"
                   >
-                    <span class="hand-rank" aria-hidden="true">{{ card.category === 'NUMBER' ? card.label : card.modifierType || (card.actionType === 'SECOND_CHANCE' ? 'SC' : card.actionType === 'FLIP_THREE' ? 'F3' : 'F') }}</span>
                     <div [class.animate-bust-card-pop]="isBustCardAtIndex(idx, card) && isBustRevealing()"
                       [class.flip-seven-card]="(p.hasFlipSevenBonus || p.status === 'FLIP_7_WINNER') && card.category === 'NUMBER'"
                       [style.--celebration-delay]="idx * 70 + 'ms'"
@@ -216,6 +219,7 @@ import { MatIconModule } from '@angular/material/icon';
                     </div>
                   </div>
                 }
+              </div>
               </div>
             }
           </div>
@@ -280,7 +284,7 @@ export class PlayerTile implements OnChanges, OnDestroy {
   preBustScore = signal(0);
   private previousRoundScore = 0;
   private lastHandKey = '';
-  handSpread = viewChild<ElementRef<HTMLElement>>('handSpread');
+  handViewport = viewChild<ElementRef<HTMLElement>>('handViewport');
   private handWidth = signal(240);
   private bustRevealTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -306,16 +310,14 @@ export class PlayerTile implements OnChanges, OnDestroy {
     const count = this.visibleCards().length;
     const cardWidth = this.cardSize() === 'xs' ? 42 : 48;
     const width = Math.max(cardWidth, this.handWidth());
-    // Compact hands expose a rank tab on each overlapping card.
-    const rankWidth = this.cardSize() === 'xs' ? 14 : 22;
-    const columns = Math.max(1, Math.min(count, Math.floor((width - cardWidth) / rankWidth) + 1));
+    const columns = Math.max(1, Math.min(count, Math.floor((width - cardWidth) / 22) + 1));
     const step = columns <= 1 ? cardWidth : Math.min(cardWidth + 6, (width - cardWidth) / (columns - 1));
     return `repeat(${columns}, ${step}px)`;
   });
 
   constructor() {
     afterRenderEffect((onCleanup) => {
-      const hand = this.handSpread()?.nativeElement;
+      const hand = this.handViewport()?.nativeElement;
       if (!hand) return;
       this.handWidth.set(hand.clientWidth);
       if (typeof ResizeObserver === 'undefined') return;

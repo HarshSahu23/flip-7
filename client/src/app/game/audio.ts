@@ -35,7 +35,7 @@ class SoundManager {
     this.isMuted = muted;
   }
 
-  /** Short, varied paper friction with a low cardboard tap; no pitched flip tone. */
+  /** Warm cardstock: a soft fibrous drag, a low flex, and a gentle settling tap. */
   private playPaper(kind: 'flip' | 'slide' | 'discard'): void {
     if (this.isMuted) return;
     const ctx = this.getContext();
@@ -43,52 +43,81 @@ class SoundManager {
 
     try {
       const now = ctx.currentTime;
-      const duration = kind === 'slide' ? .16 : kind === 'discard' ? .22 : .11;
+      const variation = .94 + Math.random() * .12;
+      const duration = (kind === 'slide' ? .28 : kind === 'discard' ? .36 : .21) * variation;
       const bufferSize = Math.ceil(ctx.sampleRate * duration);
       const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
       const output = noiseBuffer.getChannelData(0);
+      let fiber = 0;
+      const grainRate = 28 + Math.random() * 18;
       for (let i = 0; i < bufferSize; i++) {
         const grain = Math.random() * 2 - 1;
-        output[i] = grain * (.65 + .35 * Math.sin(i / ctx.sampleRate * 310));
+        fiber = .7 * fiber + .3 * grain;
+        output[i] = fiber * (1.1 + .25 * Math.sin(i / ctx.sampleRate * grainRate));
       }
 
       const whiteNoise = ctx.createBufferSource();
       whiteNoise.buffer = noiseBuffer;
 
-      // Bandpass filter to simulate card paper snap
+      // A descending, rounded rustle avoids the old bright upward hiss.
       const filter = ctx.createBiquadFilter();
       filter.type = 'bandpass';
       const texture = .9 + Math.random() * .2;
-      filter.frequency.setValueAtTime((kind === 'slide' ? 850 : 1800) * texture, now);
-      filter.frequency.exponentialRampToValueAtTime(kind === 'discard' ? 700 : 2600, now + duration);
-      filter.Q.setValueAtTime(.65, now);
+      filter.frequency.setValueAtTime((kind === 'slide' ? 720 : kind === 'discard' ? 950 : 1150) * texture, now);
+      filter.frequency.exponentialRampToValueAtTime(kind === 'slide' ? 380 : 520, now + duration);
+      filter.Q.setValueAtTime(.5, now);
+
+      const softness = ctx.createBiquadFilter();
+      softness.type = 'lowpass';
+      softness.frequency.setValueAtTime(1900 * texture, now);
+      softness.Q.setValueAtTime(.4, now);
 
       const gain = ctx.createGain();
       gain.gain.setValueAtTime(.001, now);
-      gain.gain.linearRampToValueAtTime(kind === 'slide' ? .11 : .19, now + .012);
+      gain.gain.linearRampToValueAtTime(kind === 'slide' ? .16 : .23, now + (kind === 'slide' ? .035 : .02));
+      gain.gain.exponentialRampToValueAtTime(kind === 'slide' ? .055 : .075, now + duration * .52);
       gain.gain.exponentialRampToValueAtTime(.001, now + duration);
 
       whiteNoise.connect(filter);
-      filter.connect(gain);
+      filter.connect(softness);
+      softness.connect(gain);
       gain.connect(ctx.destination);
 
       whiteNoise.start(now);
       whiteNoise.stop(now + duration);
 
-      // Add a subtle tactile snap tone
+      // A slower low flex adds the body of cardboard, rather than a sharp click.
       const osc = ctx.createOscillator();
       const oscGain = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(160 * texture, now);
-      osc.frequency.exponentialRampToValueAtTime(65, now + 0.035);
+      osc.frequency.setValueAtTime(112 * texture, now);
+      osc.frequency.exponentialRampToValueAtTime(48, now + .075);
 
-      oscGain.gain.setValueAtTime(kind === 'slide' ? .035 : .08, now);
-      oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+      oscGain.gain.setValueAtTime(.001, now);
+      oscGain.gain.linearRampToValueAtTime(kind === 'slide' ? .035 : .07, now + .008);
+      oscGain.gain.exponentialRampToValueAtTime(0.001, now + .095);
 
       osc.connect(oscGain);
       oscGain.connect(ctx.destination);
       osc.start(now);
-      osc.stop(now + 0.06);
+      osc.stop(now + .11);
+
+      // Slides and discards land with a quiet second contact; each draw varies.
+      if (kind !== 'flip') {
+        const settleAt = now + duration * .68;
+        const settle = ctx.createOscillator();
+        const settleGain = ctx.createGain();
+        settle.type = 'sine';
+        settle.frequency.setValueAtTime(82 * texture, settleAt);
+        settle.frequency.exponentialRampToValueAtTime(45, settleAt + .065);
+        settleGain.gain.setValueAtTime(.001, settleAt);
+        settleGain.gain.linearRampToValueAtTime(.025, settleAt + .008);
+        settleGain.gain.exponentialRampToValueAtTime(.001, settleAt + .08);
+        settle.connect(settleGain);
+        settleGain.connect(ctx.destination);
+        settle.start(settleAt);
+        settle.stop(settleAt + .09);
+      }
     } catch {
       // AudioContext policy fallback
     }
@@ -286,17 +315,18 @@ class SoundManager {
       const gain = ctx.createGain();
 
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(600, now);
-      osc.frequency.exponentialRampToValueAtTime(150, now + 0.025);
+      osc.frequency.setValueAtTime(420, now);
+      osc.frequency.exponentialRampToValueAtTime(110, now + .05);
 
-      gain.gain.setValueAtTime(0.12, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+      gain.gain.setValueAtTime(.001, now);
+      gain.gain.linearRampToValueAtTime(.09, now + .004);
+      gain.gain.exponentialRampToValueAtTime(.001, now + .055);
 
       osc.connect(gain);
       gain.connect(ctx.destination);
 
       osc.start(now);
-      osc.stop(now + 0.03);
+      osc.stop(now + .06);
     } catch {
       // Ignore
     }
