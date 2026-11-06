@@ -1,0 +1,8 @@
+# Optional stable, remotely managed Cloudflare Tunnel; usable with either stack.
+# Configure its public hostname service as http://client:80 for the full stack,
+# or http://game-server:3000 for backend-only hosting.
+services:
+  tunnel:
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?Set CLOUDFLARE_TUNNEL_TOKEN in .env for a named tunnel}
