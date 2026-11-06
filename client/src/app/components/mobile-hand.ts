@@ -1,10 +1,9 @@
 import { Directive, ElementRef, DestroyRef, afterRenderEffect, computed, inject, input, signal } from '@angular/core';
 
-const TAP_IDLE_MS = 3000;
-const EXPLORE_IDLE_MS = 4500;
-const RETURN_IDLE_MS = 2000;
-const FOLD_MS = 240;
-const CARD_GAP = 6;
+const EXPAND_DELAY_MS = 600;
+const IDLE_MS = 2400;
+const SPREAD_MS = 520;
+const CARD_GAP = 1;
 
 @Directive({
   selector: '[appMobileHand]',
@@ -18,32 +17,35 @@ const CARD_GAP = 6;
     '(window:pointercancel)': 'onPointerEnd($event)',
     '(focusin)': 'interact()',
     '(keydown)': 'interact()',
-    '(wheel)': 'onWheel($event)',
+    '(wheel)': 'interact()',
   },
 })
 export class MobileHand {
   appMobileHand = input.required<number>();
   handCardWidth = input.required<number>();
+  handRevision = input('');
   readonly mobile = signal(false);
   readonly expanded = signal(false);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly width = signal(0);
   private viewport: HTMLElement | null = null;
+  private expandTimer: ReturnType<typeof setTimeout> | null = null;
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
   private layoutTimer: ReturnType<typeof setTimeout> | null = null;
+  private arrivalFrame: number | null = null;
+  private finishArrival: (() => void) | null = null;
   private readonly pointers = new Set<number>();
-  private idleDelay = TAP_IDLE_MS;
+  private lastInteraction = 0;
   private previousScrollLeft = 0;
-  private restoreScrollLeft: number | null = null;
-  private layoutScrollLeft: number | null = null;
-  private folding = false;
+  private layoutMuted = false;
   private layoutKey = '';
+  private knownCards = new Set<string>();
+  private overflowed = false;
 
   readonly step = computed(() => {
     const card = this.handCardWidth();
     if (this.expanded() || this.appMobileHand() < 2 || !this.width()) return card + CARD_GAP;
     const fitted = (this.width() - card) / (this.appMobileHand() - 1);
-    // Once the 20% limit is reached, the row grows beyond its viewport.
     return Math.max(card * .8, Math.min(card + CARD_GAP, fitted));
   });
 
@@ -52,16 +54,14 @@ export class MobileHand {
     if (typeof window !== 'undefined') {
       const query = window.matchMedia('(max-width: 767px)');
       this.mobile.set(query.matches);
-      const changed = (event: MediaQueryListEvent) => {
-        this.mobile.set(event.matches);
-        this.reset();
-      };
+      const changed = (event: MediaQueryListEvent) => { this.mobile.set(event.matches); this.reset(); };
       query.addEventListener('change', changed);
       destroy.onDestroy(() => query.removeEventListener('change', changed));
     }
     afterRenderEffect((cleanup) => {
       const count = this.appMobileHand();
       const cardWidth = this.handCardWidth();
+      this.handRevision();
       this.expanded();
       this.viewport = this.host.querySelector<HTMLElement>('[data-hand-viewport]');
       const viewport = this.viewport;
@@ -71,13 +71,14 @@ export class MobileHand {
       const layoutKey = `${count}:${cardWidth}:${width}`;
       if (this.mobile() && !this.expanded() && layoutKey !== this.layoutKey) this.guardLayoutScroll();
       this.layoutKey = layoutKey;
-      if (this.restoreScrollLeft !== null) {
-        // Keep the same leading card in view when the hand opens.
-        viewport.scrollLeft = Math.min(this.restoreScrollLeft, Math.max(0, viewport.scrollWidth - viewport.clientWidth));
-        this.layoutScrollLeft = viewport.scrollLeft;
-        this.previousScrollLeft = viewport.scrollLeft;
-        this.restoreScrollLeft = null;
+      const cards = Array.from(viewport.querySelectorAll<HTMLElement>('[data-hand-card]'));
+      const arrivals = cards.filter(card => !this.knownCards.has(card.dataset['handCard']!));
+      const overflowing = viewport.scrollWidth > viewport.clientWidth + 1;
+      if (this.mobile() && this.knownCards.size && arrivals.length && (this.overflowed || overflowing)) {
+        this.revealArrival(viewport, arrivals);
       }
+      this.knownCards = new Set(cards.map(card => card.dataset['handCard']!));
+      this.overflowed = overflowing;
       if (typeof ResizeObserver === 'undefined') return;
       const observer = new ResizeObserver(() => {
         const width = Math.max(0, viewport.clientWidth - 6);
@@ -94,97 +95,92 @@ export class MobileHand {
   onPointerDown(event: PointerEvent): void {
     if (!this.mobile()) return;
     this.pointers.add(event.pointerId);
-    this.idleDelay = TAP_IDLE_MS;
-    this.open();
-    this.clearIdle();
+    this.interact();
   }
 
   onPointerMove(event: PointerEvent): void {
-    if (this.mobile() && this.pointers.has(event.pointerId)) this.clearIdle();
+    if (this.pointers.has(event.pointerId)) this.interact();
   }
 
   onPointerEnd(event: PointerEvent): void {
-    if (this.pointers.delete(event.pointerId)) this.schedule();
+    if (this.pointers.delete(event.pointerId)) this.interact();
   }
 
   interact(): void {
     if (!this.mobile()) return;
-    this.idleDelay = TAP_IDLE_MS;
-    this.open();
-    this.schedule();
-  }
-
-  onWheel(event: WheelEvent): void {
-    if (!this.mobile()) return;
-    const horizontal = event.deltaX || (event.shiftKey ? event.deltaY : 0);
-    this.idleDelay = horizontal < 0 && (this.viewport?.scrollLeft ?? 0) <= 1
-      ? RETURN_IDLE_MS : horizontal ? EXPLORE_IDLE_MS : TAP_IDLE_MS;
-    this.open();
-    this.schedule();
+    this.lastInteraction = Date.now();
+    this.layoutMuted = false;
+    if (this.layoutTimer !== null) clearTimeout(this.layoutTimer);
+    this.layoutTimer = null;
+    if (!this.expanded() && this.expandTimer === null) {
+      this.expandTimer = setTimeout(() => {
+        this.expandTimer = null;
+        this.expanded.set(true);
+        this.scheduleFold();
+      }, EXPAND_DELAY_MS);
+    }
+    this.scheduleFold();
   }
 
   onScroll(event: Event): void {
-    if (!this.mobile() || this.folding) return;
-    const viewport = event.target as HTMLElement;
-    const left = Math.max(0, viewport.scrollLeft);
-    if (this.layoutScrollLeft !== null && Math.abs(left - this.layoutScrollLeft) < 1) {
-      this.layoutScrollLeft = null;
-      return;
-    }
-    this.layoutScrollLeft = null;
+    if (!this.mobile() || this.layoutMuted) return;
+    const left = Math.max(0, (event.target as HTMLElement).scrollLeft);
     if (Math.abs(left - this.previousScrollLeft) < .5) return;
-    this.idleDelay = left <= 1 && left < this.previousScrollLeft ? RETURN_IDLE_MS : EXPLORE_IDLE_MS;
     this.previousScrollLeft = left;
-    this.open();
-    this.schedule();
+    this.interact();
   }
 
-  private open(): void {
-    this.folding = false;
-    if (this.layoutTimer !== null) clearTimeout(this.layoutTimer);
-    this.layoutTimer = null;
-    if (this.expanded()) return;
-    const left = Math.max(0, this.viewport?.scrollLeft ?? 0);
-    this.restoreScrollLeft = left / this.step() * (this.handCardWidth() + CARD_GAP);
-    this.expanded.set(true);
-  }
-
-  private clearIdle(): void {
+  private scheduleFold(): void {
     if (this.idleTimer !== null) clearTimeout(this.idleTimer);
     this.idleTimer = null;
-  }
-
-  private schedule(): void {
-    this.clearIdle();
     if (this.pointers.size) return;
     this.idleTimer = setTimeout(() => {
       this.idleTimer = null;
       this.guardLayoutScroll();
       this.expanded.set(false);
-    }, this.idleDelay);
+    }, Math.max(0, this.lastInteraction + IDLE_MS - Date.now()));
+  }
+
+  private revealArrival(viewport: HTMLElement, cards: HTMLElement[]): void {
+    this.finishArrival?.();
+    if (this.arrivalFrame !== null) cancelAnimationFrame(this.arrivalFrame);
+    const styles = cards.map(card => ({ card, animation: card.style.animation, opacity: card.style.opacity }));
+    for (const { card } of styles) { card.style.animation = 'none'; card.style.opacity = '0'; }
+    this.guardLayoutScroll();
+    viewport.scrollLeft = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+    // Flush the hidden insertion and new scroll position before starting its flight.
+    viewport.getBoundingClientRect();
+    this.finishArrival = () => {
+      for (const { card, animation, opacity } of styles) { card.style.animation = animation; card.style.opacity = opacity; }
+      this.finishArrival = null;
+      this.arrivalFrame = null;
+    };
+    if (typeof requestAnimationFrame === 'undefined') this.finishArrival();
+    else this.arrivalFrame = requestAnimationFrame(() => this.finishArrival?.());
   }
 
   private guardLayoutScroll(): void {
-    // Folding, new cards, and resizing can clamp scrollLeft without a gesture.
-    this.folding = true;
+    this.layoutMuted = true;
     if (this.layoutTimer !== null) clearTimeout(this.layoutTimer);
     this.layoutTimer = setTimeout(() => {
-      this.folding = false;
+      this.layoutMuted = false;
       this.previousScrollLeft = Math.max(0, this.viewport?.scrollLeft ?? 0);
       this.layoutTimer = null;
-    }, FOLD_MS + 20);
+    }, SPREAD_MS + 30);
   }
 
   private reset(): void {
-    this.clearIdle();
-    if (this.layoutTimer !== null) clearTimeout(this.layoutTimer);
-    this.layoutTimer = null;
+    for (const timer of [this.expandTimer, this.idleTimer, this.layoutTimer]) if (timer !== null) clearTimeout(timer);
+    this.expandTimer = this.idleTimer = this.layoutTimer = null;
+    if (this.arrivalFrame !== null) cancelAnimationFrame(this.arrivalFrame);
+    this.finishArrival?.();
+    this.arrivalFrame = null;
     this.pointers.clear();
     this.expanded.set(false);
-    this.folding = false;
-    this.restoreScrollLeft = null;
-    this.layoutScrollLeft = null;
+    this.layoutMuted = false;
     this.previousScrollLeft = 0;
     this.layoutKey = '';
+    this.knownCards.clear();
+    this.overflowed = false;
   }
 }

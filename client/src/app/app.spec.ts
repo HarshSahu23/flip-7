@@ -70,4 +70,14 @@ describe('choosing action targets at the table', () => {
     app.onSelectActionTarget('c');
     expect(selectTarget).not.toHaveBeenCalled();
   });
+
+  it('reorders only the displayed online mats and obeys the own-hand setting', () => {
+    expect(app.displayedPlayers().map(player => player.id)).toEqual(['b', 'a', 'c']);
+    expect(app.roomState()?.players.map(player => player.id)).toEqual(['a', 'b', 'c']);
+    app.preferences.ownHandFirst.set(false);
+    expect(app.displayedPlayers().map(player => player.id)).toEqual(['a', 'b', 'c']);
+    state.update(room => ({ ...room, mode: 'OFFLINE' })); TestBed.tick();
+    app.preferences.ownHandFirst.set(true);
+    expect(app.displayedPlayers().map(player => player.id)).toEqual(['a', 'b', 'c']);
+  });
 });

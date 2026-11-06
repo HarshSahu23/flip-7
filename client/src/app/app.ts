@@ -36,6 +36,10 @@ import { GameOverModal } from './components/game-over-modal';
 import { RulesGuideModal } from './components/rules-guide-modal';
 import { OnlineLobby } from './components/online-lobby';
 import { LifetimeStatsModal } from './components/lifetime-stats-modal';
+import { SettingsDrawer } from './components/settings-drawer';
+import { TablePreferencesService } from './game/table-preferences.service';
+import { HapticsService } from './game/haptics.service';
+import { orderTablePlayers, tableColumns, tableSpan } from './game/table-layout';
 
 export type ScreenView = 'HOME' | 'OFFLINE_SETUP' | 'ONLINE_LOBBY' | 'BOARD';
 
@@ -56,6 +60,7 @@ export type ScreenView = 'HOME' | 'OFFLINE_SETUP' | 'ONLINE_LOBBY' | 'BOARD';
     RulesGuideModal,
     OnlineLobby,
     LifetimeStatsModal,
+    SettingsDrawer,
     MatIconModule,
   ],
   host: {
@@ -73,13 +78,15 @@ export class App implements OnInit, OnDestroy {
   public authService = inject(AuthService);
   private cardPreloader = inject(CardPreloaderService);
   readonly motion = inject(MotionPreferencesService);
+  readonly preferences = inject(TablePreferencesService);
+  private readonly haptics = inject(HapticsService);
 
   confettiCanvas = viewChild<ElementRef<HTMLCanvasElement>>('confettiCanvas');
   private confetti = new ConfettiEngine();
 
   // Navigation & Modal States
   screenView = signal<ScreenView>('HOME');
-  activeDrawer = signal<'matrix' | 'feed' | 'history' | 'leaderboard' | null>(null);
+  activeDrawer = signal<'matrix' | 'feed' | 'history' | 'leaderboard' | 'settings' | null>(null);
   selectedTargetId = signal<string | null>(null);
   showRulesModal = signal(false);
   showLifetimeStatsModal = signal(false);
@@ -105,6 +112,17 @@ export class App implements OnInit, OnDestroy {
   readonly isInitialDealChoreographyActive = computed(() => this.dealingSpotlightPlayerId() !== null);
   deckPile = viewChild<ElementRef<HTMLElement>>('deckPile');
   openCardSlot = viewChild<ElementRef<HTMLElement>>('openCardSlot');
+  tableBoard = viewChild<ElementRef<HTMLElement>>('tableBoard');
+  playerGrid = viewChild<ElementRef<HTMLElement>>('playerGrid');
+  private readonly gridAvailableHeight = signal(0);
+  readonly displayedPlayers = computed(() => {
+    const state = this.roomState();
+    return state ? orderTablePlayers(state.players, this.session.myPlayerId(), state.mode !== 'OFFLINE' && this.preferences.ownHandFirst()) : [];
+  });
+  readonly gridColumns = computed(() => tableColumns(this.preferences.device(), this.preferences.effectiveDensity(), this.displayedPlayers().length, this.gridAvailableHeight()));
+  readonly playerSpan = (index: number) => tableSpan(index, this.displayedPlayers().length, this.gridColumns());
+  private previousTurnCue = '';
+  private previousRoundCue = '';
   private readonly fxTimers = new Set<ReturnType<typeof setTimeout>>();
   private pendingInputTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -196,6 +214,24 @@ export class App implements OnInit, OnDestroy {
 
   constructor() {
     effect(() => {
+      const state = this.roomState();
+      if (!state) { this.previousTurnCue = ''; this.previousRoundCue = ''; return; }
+      if (state.status === 'IN_PROGRESS' && !this.isAnimating() && !state.flipThreeActive) {
+        const key = `${state.roomId}:${state.roundNumber}:${state.currentTurnPlayerId}`;
+        if (key !== this.previousTurnCue) {
+          this.previousTurnCue = key;
+          if (state.mode === 'OFFLINE' || state.currentTurnPlayerId === this.session.myPlayerId()) untracked(() => this.haptics.cue('turn'));
+        }
+      }
+      if (state.status === 'ROUND_SUMMARY' || state.status === 'GAME_OVER') {
+        const key = `${state.roomId}:${state.roundNumber}`;
+        if (key !== this.previousRoundCue) {
+          this.previousRoundCue = key;
+          untracked(() => this.haptics.cue('round'));
+        }
+      }
+    });
+    effect(() => {
       const interrupt = this.targetInterrupt();
       untracked(() => {
         this.selectedTargetId.set(null);
@@ -226,6 +262,23 @@ export class App implements OnInit, OnDestroy {
       slot.style.setProperty('--deal-x', `${deck.x + deck.width / 2 - target.x - target.width / 2}px`);
       slot.style.setProperty('--deal-y', `${deck.y + deck.height / 2 - target.y - target.height / 2}px`);
       slot.style.setProperty('--deal-scale', `${deck.width / target.width}`);
+    });
+    afterRenderEffect((cleanup) => {
+      this.preferences.width();
+      const board = this.tableBoard()?.nativeElement;
+      const grid = this.playerGrid()?.nativeElement;
+      if (!board || !grid) return;
+      const measure = () => {
+        const top = grid.getBoundingClientRect().top - board.getBoundingClientRect().top + board.scrollTop;
+        this.gridAvailableHeight.set(Math.max(0, board.clientHeight - top - parseFloat(getComputedStyle(board).paddingBottom || '0')));
+      };
+      measure();
+      if (typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(measure);
+      observer.observe(board);
+      const stage = board.querySelector('.table-stage');
+      if (stage) observer.observe(stage);
+      cleanup(() => observer.disconnect());
     });
   }
 
@@ -302,6 +355,13 @@ export class App implements OnInit, OnDestroy {
   }
 
   handleKeyboard(event: KeyboardEvent): void {
+    if (event.code === 'Escape') {
+      this.selectedTargetId.set(null);
+      this.closeDrawers();
+      this.showRulesModal.set(false);
+      this.showLifetimeStatsModal.set(false);
+      return;
+    }
     const tag = (event.target as HTMLElement)?.tagName?.toLowerCase();
     if (event.repeat || (event.target as HTMLElement)?.isContentEditable ||
       ['input', 'textarea', 'select', 'button', 'a'].includes(tag)) return;
@@ -316,11 +376,6 @@ export class App implements OnInit, OnDestroy {
         event.preventDefault();
         this.onStay();
       }
-    } else if (event.code === 'Escape') {
-      this.selectedTargetId.set(null);
-      this.closeDrawers();
-      this.showRulesModal.set(false);
-      this.showLifetimeStatsModal.set(false);
     }
   }
 
@@ -362,7 +417,7 @@ export class App implements OnInit, OnDestroy {
     }
   }
 
-  toggleDrawer(drawer: 'matrix' | 'feed' | 'history' | 'leaderboard'): void {
+  toggleDrawer(drawer: 'matrix' | 'feed' | 'history' | 'leaderboard' | 'settings'): void {
     sounds.playClick();
     this.activeDrawer.update((cur) => (cur === drawer ? null : drawer));
   }
@@ -434,6 +489,7 @@ export class App implements OnInit, OnDestroy {
     if (event.draw && event.card?.category !== 'ACTION') sounds.playCardSlide();
     if (event.type === 'BUST') {
       sounds.playBustBuzzer();
+      if (!this.isOnlineMode() || event.actorId === this.session.myPlayerId()) this.haptics.cue('bust');
       this.triggerBustVFX();
     } else if (event.type === 'BANK') {
       sounds.playBankChime();

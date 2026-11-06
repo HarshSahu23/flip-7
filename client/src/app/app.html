@@ -1,6 +1,7 @@
 <div
   class="game-shell relative w-full h-dvh overflow-hidden flex flex-col bg-tabletop-linen text-[#1e1b18] select-none font-body"
   [attr.data-motion]="motion.preference()"
+  [attr.data-density]="preferences.effectiveDensity()"
   [style.--card-flip-duration]="timing.flip * dealTimingScale() + 'ms'"
   [style.--hand-slide-duration]="timing.hand * dealTimingScale() + 'ms'"
   [style.--bust-duration]="timing.bust + 'ms'"
@@ -29,7 +30,7 @@
   <!-- ======================================================================= -->
   <!-- TOP NAVIGATION & UTILITY BAR -->
   <!-- ======================================================================= -->
-  <header class="h-14 sm:h-16 px-3 sm:px-6 md:px-8 border-b border-[#e2bfb9]/80 bg-[#fff8f4]/90 backdrop-blur-md flex items-center justify-between gap-3 sm:gap-8 shrink-0 z-20 shadow-[0_1px_8px_rgba(30,27,24,0.04)]">
+  <header class="top-bar h-14 sm:h-16 px-3 sm:px-6 md:px-8 border-b border-[#e2bfb9]/80 bg-[#fff8f4]/90 backdrop-blur-md flex items-center justify-between gap-3 sm:gap-8 shrink-0 z-20 shadow-[0_1px_8px_rgba(30,27,24,0.04)]">
     <!-- Zone 1: Brand Title -->
     <button
       type="button"
@@ -40,29 +41,7 @@
       <span>FLIP <span class="text-[#E04D3A]">7</span><small class="brand-subtitle hidden xs:block">THE CARD GAME</small></span>
     </button>
 
-    <!-- Zone 2: Navigation / Active Session Context -->
-    @if (isBoardActive() && roomState(); as state) {
-      <div class="hidden xl:flex items-center gap-6 text-xs text-[#5a413d] tabular-nums">
-        <span class="whitespace-nowrap shrink-0">
-          Mode: <strong class="text-[#1e1b18] font-display">{{ state.mode === 'OFFLINE' ? 'Pass & Play' : 'Room ' + state.roomId }}</strong>
-        </span>
-        <span class="whitespace-nowrap shrink-0">
-          Round: <strong class="text-[#ae291b] font-display">{{ state.roundNumber }}</strong>
-        </span>
-        <span class="whitespace-nowrap shrink-0">
-          Target: <strong class="text-[#1e1b18] font-display">{{ state.config.targetPoints }} Pts</strong>
-        </span>
-        @if (activePlayer(); as ap) {
-          <span class="whitespace-nowrap shrink-0">
-            {{ isInitialDealChoreographyActive() || state.status === 'DEALING' ? 'Dealing to:' : 'Current Turn:' }}
-            <strong class="text-[#1e1b18] font-display">{{ ap.displayName }}</strong>
-            @if (isMyTurn() && isOnlineMode() && !isInitialDealChoreographyActive()) {
-              <span class="text-[#ae291b] font-stamp font-bold"> (Your Turn)</span>
-            }
-          </span>
-        }
-      </div>
-    } @else {
+    @if (!isBoardActive()) {
       <nav class="hidden md:flex items-center gap-6 text-xs font-medium text-[#5a413d]">
         <button
           type="button"
@@ -94,52 +73,29 @@
         </button>
       </nav>
     }
-
-    <!-- Zone 3: Primary Action / Sound Toggle & Mobile Rules Shortcut -->
-    <div class="flex items-center gap-2 shrink-0">
+    <div class="header-controls">
       @if (isBoardActive()) {
-        <button type="button" (click)="toggleDrawer('leaderboard')" aria-label="Leaderboard" appPressTooltip="Leaderboard · table standings"
-          [attr.aria-expanded]="activeDrawer() === 'leaderboard'"
-          class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#faf2ed] hover:bg-[#eee7e1] border border-[#e2bfb9] text-xs font-stamp font-bold flex items-center gap-1.5 cursor-pointer">
-          <mat-icon class="text-sm">leaderboard</mat-icon>
-          <span class="hidden sm:inline">Leaderboard</span>
+        <button type="button" class="header-tool" (click)="preferences.cycleDensity()"
+          [attr.aria-label]="'Mat layout: ' + preferences.effectiveDensity() + '. Change layout'"
+          [appPressTooltip]="'Mat layout · ' + preferences.effectiveDensity()">
+          <mat-icon>{{ preferences.effectiveDensity() === 'compact' ? 'grid_view' : preferences.effectiveDensity() === 'relaxed' ? 'view_agenda' : 'view_stream' }}</mat-icon>
+          <span>{{ preferences.effectiveDensity() }}</span>
         </button>
+      } @else {
+        <button type="button" class="header-tool home-rules" (click)="showRulesModal.set(true)" aria-label="Rules" appPressTooltip="Official Flip 7 rules"><mat-icon>menu_book</mat-icon><span>Rules</span></button>
       }
-      @if (!isBoardActive()) {
-        <button
-          type="button"
-          (click)="showRulesModal.set(true)"
-          aria-label="Rules"
-          appPressTooltip="Official Flip 7 rules"
-          class="md:hidden px-2.5 py-1.5 rounded-lg bg-[#faf2ed] hover:bg-[#eee7e1] border border-[#e2bfb9] text-xs font-stamp font-bold text-[#5a413d] flex items-center gap-1 cursor-pointer transition whitespace-nowrap shrink-0"
-        >
-          <mat-icon class="text-sm">menu_book</mat-icon>
-          <span class="hidden sm:inline">Rules</span>
-        </button>
+      <button type="button" class="header-tool" (click)="toggleDrawer('settings')" aria-label="Settings" appPressTooltip="Game settings" [attr.aria-expanded]="activeDrawer() === 'settings'">
+        <mat-icon>tune</mat-icon><span>Settings</span>
+      </button>
+      @if (isBoardActive() && roomState(); as state) {
+        <div class="session-details">
+          <strong>{{ state.mode === 'OFFLINE' ? 'Pass & Play' : 'Room ' + state.roomId }}</strong>
+          <span>R{{ state.roundNumber }} · {{ state.config.targetPoints }} pts</span>
+        </div>
+        @if (state.mode !== 'OFFLINE') {
+          <button type="button" class="header-tool session-invite" (click)="copyRoomInvite(state.roomId)" aria-label="Copy room invite"><mat-icon>{{ copiedBoardRoomInvite() ? 'check' : 'link' }}</mat-icon></button>
+        }
       }
-
-      <button
-        type="button"
-        (click)="motion.toggle()"
-        [attr.aria-label]="motion.reduced() ? 'Enable full animations' : 'Reduce animations'"
-        [attr.aria-pressed]="!motion.reduced()"
-        [appPressTooltip]="motion.reduced() ? 'Motion reduced · tap to enable' : 'Motion on · tap to reduce'"
-        class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#faf2ed] hover:bg-[#eee7e1] border border-[#e2bfb9] text-xs font-stamp font-bold text-[#1e1b18] flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0"
-      >
-        <mat-icon class="text-sm">{{ motion.reduced() ? 'motion_photos_off' : 'animation' }}</mat-icon>
-        <span class="hidden lg:inline">{{ motion.reduced() ? 'Motion Reduced' : 'Motion On' }}</span>
-      </button>
-
-      <button
-        type="button"
-        (click)="toggleSound()"
-        [attr.aria-label]="isMuted() ? 'Unmute audio' : 'Mute audio'"
-        [appPressTooltip]="isMuted() ? 'Sound muted · tap to unmute' : 'Sound on · tap to mute'"
-        class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#faf2ed] hover:bg-[#eee7e1] border border-[#e2bfb9] text-xs font-stamp font-bold text-[#1e1b18] flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0"
-      >
-        <mat-icon class="text-sm">{{ isMuted() ? 'volume_off' : 'volume_up' }}</mat-icon>
-        <span class="hidden sm:inline">{{ isMuted() ? 'Muted' : 'Audio On' }}</span>
-      </button>
     </div>
   </header>
 
@@ -147,99 +103,17 @@
   <!-- VIEW 1: ACTIVE TABLETOP GAME BOARD (SHARED BY OFFLINE & ONLINE MODES) -->
   <!-- ======================================================================= -->
   @if (isBoardActive() && roomState(); as state) {
-    <!-- Sub-toolbar for Analytics, Action Feed, History, and Room Invite -->
-    <div class="table-toolbar px-3 sm:px-6 py-2 bg-[#faf2ed]/85 border-b border-[#e2bfb9]/60 flex flex-wrap items-center justify-between gap-2 shrink-0 z-10 tabular-nums">
-      <div class="table-context flex flex-wrap items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs text-[#5a413d]">
-        @if (state.mode !== 'OFFLINE') {
-          <span class="font-stamp font-bold text-[#1e1b18]">ROOM {{ state.roomId }}</span>
-          <span aria-hidden="true">·</span>
-          <button
-            type="button"
-            (click)="copyRoomInvite(state.roomId)"
-            class="text-[#ae291b] hover:underline font-stamp font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <mat-icon class="text-xs">{{ copiedBoardRoomInvite() ? 'check' : 'link' }}</mat-icon>
-            <span>{{ copiedBoardRoomInvite() ? 'Invite Copied' : 'Copy Invite' }}</span>
-          </button>
-        } @else {
-          <span class="font-stamp font-bold text-[#1e1b18]">PASS & PLAY</span>
-        }
-        <span class="md:hidden" aria-hidden="true">·</span>
-        <span class="md:hidden font-stamp font-bold text-[#ae291b]">R{{ state.roundNumber }}</span>
-        <span class="md:hidden" aria-hidden="true">·</span>
-        <span class="md:hidden font-stamp text-[#5a413d]">{{ state.config.targetPoints }} Pts</span>
-
-        @if (state.flipThreeActive; as f3) {
-          <span aria-hidden="true">·</span>
-          <span class="text-[#7209b7] font-stamp font-bold animate-pulse">
-            FLIP THREE AUTO-DEALING ({{ f3.remainingDraws }} left)
-          </span>
-        }
-      </div>
-
-      <!-- Analytical & Feed Drawer Toggles -->
-      <div class="table-tools flex items-center gap-1 sm:gap-1.5 max-w-full">
-        <button
-          type="button"
-          (click)="toggleDrawer('matrix')"
-          class="px-2 sm:px-3 py-1 rounded-lg border text-[11px] sm:text-xs font-stamp font-bold transition flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
-          [class]="activeDrawer() === 'matrix'
-            ? 'bg-[#ae291b] text-white border-[#ae291b]'
-            : 'bg-[#fffdf8] hover:bg-[#eee7e1] border-[#e2bfb9] text-[#1e1b18]'"
-        >
-          <mat-icon class="text-sm">analytics</mat-icon>
-          <span>Odds<span class="hidden sm:inline"> & Matrix</span></span>
-        </button>
-
-        <button
-          type="button"
-          (click)="toggleDrawer('feed')"
-          class="px-2 sm:px-3 py-1 rounded-lg border text-[11px] sm:text-xs font-stamp font-bold transition flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
-          [class]="activeDrawer() === 'feed'
-            ? 'bg-[#1d3557] text-white border-[#1d3557]'
-            : 'bg-[#fffdf8] hover:bg-[#eee7e1] border-[#e2bfb9] text-[#1e1b18]'"
-        >
-          <mat-icon class="text-sm">history</mat-icon>
-          <span>Feed</span>
-        </button>
-
-        <button
-          type="button"
-          (click)="toggleDrawer('history')"
-          aria-label="History"
-          class="px-2 sm:px-3 py-1 rounded-lg border text-[11px] sm:text-xs font-stamp font-bold transition flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
-          [class]="activeDrawer() === 'history'
-            ? 'bg-[#2a9d8f] text-white border-[#2a9d8f]'
-            : 'bg-[#fffdf8] hover:bg-[#eee7e1] border-[#e2bfb9] text-[#1e1b18]'"
-        >
-          <mat-icon class="text-sm">history</mat-icon>
-          <span class="hidden min-[360px]:inline">History</span>
-        </button>
-
-        <button
-          type="button"
-          (click)="showRulesModal.set(true)"
-          class="px-2 sm:px-2.5 py-1 rounded-lg bg-[#fffdf8] hover:bg-[#eee7e1] border border-[#e2bfb9] text-[11px] sm:text-xs font-stamp font-bold text-[#5a413d] flex items-center gap-1 cursor-pointer transition whitespace-nowrap shrink-0"
-          aria-label="Official Rules" appPressTooltip="Official Flip 7 rules"
-        >
-          <mat-icon class="text-sm">help_outline</mat-icon>
-          <span class="hidden sm:inline">Rules</span>
-        </button>
-
-        <button
-          type="button"
-          (click)="returnToHome()"
-          class="px-2 sm:px-2.5 py-1 rounded-lg bg-[#fffdf8] hover:bg-[#ffdad6] border border-[#e2bfb9] text-[11px] sm:text-xs font-stamp font-bold text-[#ba1a1a] flex items-center gap-1 cursor-pointer transition whitespace-nowrap shrink-0"
-          title="Leave Session"
-        >
-          <mat-icon class="text-sm">exit_to_app</mat-icon>
-          <span class="hidden sm:inline">Leave</span>
-        </button>
-      </div>
-    </div>
+    <nav class="table-toolbar" aria-label="Table tools">
+      <button type="button" (click)="toggleDrawer('matrix')" [class.tool-active]="activeDrawer() === 'matrix'" [attr.aria-pressed]="activeDrawer() === 'matrix'"><mat-icon>analytics</mat-icon><span>Odds</span></button>
+      <button type="button" (click)="toggleDrawer('feed')" [class.tool-active]="activeDrawer() === 'feed'" [attr.aria-pressed]="activeDrawer() === 'feed'"><mat-icon>history</mat-icon><span>Feed</span></button>
+      <button type="button" (click)="toggleDrawer('history')" [class.tool-active]="activeDrawer() === 'history'" [attr.aria-pressed]="activeDrawer() === 'history'"><mat-icon>restore</mat-icon><span>History</span></button>
+      <button type="button" (click)="toggleDrawer('leaderboard')" [class.tool-active]="activeDrawer() === 'leaderboard'" [attr.aria-pressed]="activeDrawer() === 'leaderboard'"><mat-icon>leaderboard</mat-icon><span>Leaderboard</span></button>
+      <button type="button" (click)="showRulesModal.set(true)"><mat-icon>help_outline</mat-icon><span>Rules</span></button>
+      <button type="button" class="table-leave" (click)="returnToHome()"><mat-icon>exit_to_app</mat-icon><span>{{ state.mode === 'OFFLINE' ? 'Leave' : 'Leave room' }}</span></button>
+    </nav>
 
     <!-- MAIN TABLE CONTENT -->
-    <main class="table-board flex-1 flex flex-col p-3 sm:p-4 md:p-6 overflow-y-auto relative tabular-nums">
+    <main #tableBoard class="table-board flex-1 flex flex-col p-3 sm:p-4 md:p-6 overflow-y-auto relative tabular-nums">
       <!-- DEALER & ACTIVE CARD ZONE (Top Center Stage) -->
       <div class="table-stage">
         <!-- Left: 3D Stacked Deck with Authentic Card Back (No Redundant Overlay Label) -->
@@ -300,6 +174,8 @@
                 <mat-icon class="text-sm animate-spin">bolt</mat-icon>
                 <span>Flip Three Powerup: Dealing to <strong>{{ activePlayer()?.displayName }}</strong> ({{ f3.remainingDraws }} left)...</span>
               </span>
+            } @else if (state.status === 'ROUND_SUMMARY' || state.status === 'GAME_OVER') {
+              <span class="text-[#77572d]">Round {{ state.roundNumber }} complete</span>
             } @else if (isAnimating() || isFlippingCard()) {
               <span class="text-[#ae291b] flex items-center gap-1 justify-center">
                 <mat-icon class="text-sm animate-spin">autorenew</mat-icon> Flipping card...
@@ -325,7 +201,7 @@
           >
             <div class="flex items-center gap-1.5 sm:gap-2 relative z-10">
               <mat-icon class="text-lg sm:text-xl">style</mat-icon>
-              <span class="text-sm sm:text-base font-extrabold">{{ state.status === 'DEALING' ? 'DEAL CARD' : 'HIT / FLIP' }}</span>
+              <span class="text-sm sm:text-base font-extrabold">FLIP</span>
             </div>
             <kbd
               class="button-shortcut hidden sm:inline relative z-10"
@@ -345,7 +221,7 @@
           >
             <div class="flex items-center gap-1.5 sm:gap-2 relative z-10">
               <mat-icon class="text-lg sm:text-xl">payments</mat-icon>
-              <span class="text-sm sm:text-base font-extrabold">STAY / BANK</span>
+              <span class="text-sm sm:text-base font-extrabold">STAY</span>
             </div>
             <kbd
               class="button-shortcut hidden sm:inline relative z-10"
@@ -374,34 +250,35 @@
         </div>
       </div>
 
-      @if (targetInterrupt(); as interrupt) {
-        <div class="target-prompt" role="status" aria-live="polite">
-          <mat-icon>{{ interrupt.actionType === 'FREEZE' ? 'ac_unit' : interrupt.actionType === 'FLIP_THREE' ? 'bolt' : 'favorite' }}</mat-icon>
-          <div>
-            <strong>{{ targetSourceName() }} drew {{ targetActionLabel() }} · {{ canChooseTarget() ? 'Choose a player' : 'Choosing a player' }}</strong>
-            <p>{{ interrupt.actionType === 'FREEZE' ? 'They bank their round points and sit out this round.' : interrupt.actionType === 'FLIP_THREE' ? 'They draw three cards automatically, stopping if they bust.' : 'Give your extra Second Chance to another player.' }} {{ canChooseTarget() ? 'Select a highlighted mat.' : '' }}</p>
+      <div class="table-status-slot" aria-live="polite">
+        @if (targetInterrupt(); as interrupt) {
+          <div class="action-spinner" role="status">
+            <mat-icon class="animate-spin">autorenew</mat-icon>
+            <span>{{ canChooseTarget() ? 'Choose a player to apply ' + targetActionLabel() : targetSourceName() + ' is choosing a player' }}</span>
           </div>
-        </div>
-      }
-
-      @if ((state.status === 'ROUND_SUMMARY' || state.status === 'GAME_OVER') && isAnimating()) {
-        <div class="round-outcome" role="status" aria-live="polite">
-          @if (state.roundHistory[0]; as round) {
-            <strong>{{ round.reason === 'FLIP_7_ACHIEVED' ? round.flipSevenTriggeredBy + ' flipped 7!' : 'Round high: ' + round.winnerName }}</strong>
-            <span>Round {{ state.roundNumber }} complete</span>
-          }
-        </div>
-      }
+          <p class="action-description">{{ interrupt.actionType === 'FREEZE' ? 'They bank their round points and sit out this round.' : interrupt.actionType === 'FLIP_THREE' ? 'They draw three cards automatically, stopping if they bust.' : 'Give your extra Second Chance to another player.' }}</p>
+        } @else if ((state.status === 'ROUND_SUMMARY' || state.status === 'GAME_OVER') && isAnimating()) {
+          <div class="round-outcome" role="status">
+            @if (state.roundHistory[0]; as round) {
+              <strong>{{ round.reason === 'FLIP_7_ACHIEVED' ? round.flipSevenTriggeredBy + ' flipped 7!' : 'Round high: ' + round.winnerName }}</strong>
+              <span>Round {{ state.roundNumber }} complete</span>
+            }
+          </div>
+        }
+      </div>
 
       <!-- BOTTOM: PLAYER TILES TABLE GRID -->
       <div
-        class="player-grid w-full max-w-7xl mx-auto grid gap-3 pt-1"
+        #playerGrid class="player-grid w-full max-w-7xl mx-auto grid gap-3 pt-1"
+        [attr.data-columns]="gridColumns()"
       >
-        @for (player of state.players; track player.id; let idx = $index) {
+        @for (player of displayedPlayers(); track player.id; let idx = $index) {
           <app-player-tile
+            [style.grid-column]="'span ' + playerSpan(idx)"
             [player]="player"
+            [compactPhone]="preferences.device() === 'phone' && preferences.effectiveDensity() === 'compact'"
             [isActiveTurn]="activePlayer()?.id === player.id && (state.status === 'DEALING' || state.status === 'IN_PROGRESS' || state.status === 'AWAITING_ACTION_TARGET')"
-            [isDealer]="state.dealerIndex === idx"
+            [isDealer]="state.players[state.dealerIndex]?.id === player.id"
             [isInitialDeal]="state.status === 'DEALING' || isInitialDealChoreographyActive()"
             [isMyPlayer]="session.myPlayerId() === player.id && isOnlineMode()"
             [isOnline]="isOnlineMode()"
@@ -424,7 +301,7 @@
     </main>
 
     <!-- SHARED ANALYTICAL & TRACKING DRAWERS -->
-    @if (activeDrawer()) {
+    @if (activeDrawer() && activeDrawer() !== 'settings') {
       <div
         class="fixed inset-0 bg-[#1e1b18]/30 backdrop-blur-[1px] z-30 sm:hidden"
         (click)="closeDrawers()"
@@ -597,6 +474,11 @@
         (backToHome)="returnToHome()"
       />
     }
+  }
+
+  @if (activeDrawer() === 'settings') {
+    <button type="button" class="settings-scrim" aria-label="Close settings" (click)="closeDrawers()"></button>
+    <app-settings-drawer [soundEnabled]="!isMuted()" (toggleSound)="toggleSound()" (dismiss)="closeDrawers()" />
   }
 
   <!-- GLOBAL MODALS -->

@@ -110,6 +110,12 @@ import { MobileHand } from './mobile-hand';
                   <h3 class="font-display font-bold text-xs sm:text-sm text-[#1e1b18] truncate tracking-tight">
                     {{ p.displayName }}
                   </h3>
+                  @if (isOnline()) {
+                    <span class="online-connection" role="img" [attr.aria-label]="p.isConnected ? 'Connected' : 'Disconnected'">
+                      @if (p.isConnected) { <span class="connected-dot"></span> }
+                      @else { <mat-icon class="disconnected-icon">public_off</mat-icon> }
+                    </span>
+                  }
                   @if (isMyPlayer()) {
                     <span class="text-[10px] font-stamp font-bold text-[#ae291b] shrink-0">
                       · YOU
@@ -117,30 +123,11 @@ import { MobileHand } from './mobile-hand';
                   }
                 </div>
 
-                <div class="mat-hand-count">HAND ({{ uniqueNumberCount() }}/7)</div>
-                <div class="mat-connection flex items-center gap-1.5 text-[10px] text-[#5a413d] font-stamp">
-                  @if (isOnline()) {
-                    <span
-                      class="inline-flex items-center gap-1 font-bold"
-                      [class]="p.isConnected ? 'text-[#2a9d8f]' : 'text-[#ba1a1a]'"
-                    >
-                      <span
-                        class="w-1.5 h-1.5 rounded-full"
-                        [class]="p.isConnected ? 'bg-[#2a9d8f]' : 'bg-[#ba1a1a]'"
-                      ></span>
-                      <span>{{ p.isConnected ? 'Ready' : 'Offline' }}</span>
-                    </span>
-                  } @else if (isDealer()) {
-                    <span class="text-[#8b4c11] font-bold uppercase tracking-wider text-[9px]">Dealer</span>
-                  }
-
+                <div class="mat-hand-count">
+                  <span>HAND ({{ uniqueNumberCount() }}/7)</span>
                   @if (isOnline() && isActiveTurn() && turnRemainingSeconds() !== null) {
-                    <span aria-hidden="true">·</span>
-                    <span
-                      class="inline-flex items-center gap-0.5 font-bold tabular-nums"
-                      [class]="(turnRemainingSeconds() ?? 30) <= 8 ? 'text-[#ba1a1a] animate-pulse' : 'text-[#ae291b]'"
-                    >
-                      <mat-icon class="text-[11px] leading-none">timer</mat-icon>
+                    <span class="mat-turn-clock" [class.clock-urgent]="(turnRemainingSeconds() ?? 30) <= 8">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 12h4"/><path class="clock-hand" d="M12 12V5" [style.transform]="'rotate(' + (30 - (turnRemainingSeconds() ?? 30)) * 12 + 'deg)'"/></svg>
                       <span>{{ turnRemainingSeconds() }}s</span>
                     </span>
                   }
@@ -168,7 +155,7 @@ import { MobileHand } from './mobile-hand';
           <div class="mat-body">
           <!-- Mobile hands expand for exploration; desktop keeps its wrapping layout. -->
           <div class="mat-hand relative z-10 flex-1 min-h-0 flex flex-col justify-end pt-0.5"
-            [appMobileHand]="visibleCards().length" [handCardWidth]="cardSize() === 'xs' ? 42 : 48" #handRow="mobileHand">
+            [appMobileHand]="visibleCards().length" [handCardWidth]="cardSize() === 'xs' ? 42 : 48" [handRevision]="handRevision()" #handRow="mobileHand">
             <div class="mat-hand-message flex items-center justify-end text-[9px] sm:text-[10px] text-[#8e706b] font-stamp mb-1 px-0.5 tabular-nums shrink-0">
 
               @if (p.hasFlipSevenBonus || p.status === 'FLIP_7_WINNER') {
@@ -203,6 +190,7 @@ import { MobileHand } from './mobile-hand';
                 @for (card of visibleCards(); track card.id; let idx = $index) {
                   <div
                     class="hand-card animate-card-slide-in"
+                    [attr.data-hand-card]="card.id"
                     [style.zIndex]="isBustCardAtIndex(idx, card) ? 35 : idx + 1"
                   >
                     <div [class.animate-bust-card-pop]="isBustCardAtIndex(idx, card) && isBustRevealing()"
@@ -232,7 +220,6 @@ import { MobileHand } from './mobile-hand';
           }
           @if (targetSelected()) {
             <div class="target-confirmation" role="group" [attr.aria-label]="'Confirm target ' + p.displayName">
-              <span>{{ targetActionLabel() }} <strong>{{ p.displayName }}</strong>?</span>
               <button type="button" class="target-confirm" (click)="confirmTarget.emit()" [attr.aria-label]="'Confirm ' + p.displayName">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
               </button>
@@ -244,7 +231,7 @@ import { MobileHand } from './mobile-hand';
 
           <!-- Busted Stamped Overlay (Shown AFTER the busting card slide-up animation completes) -->
           @if (p.status === 'BUSTED' && isBustSettled()) {
-            <div class="absolute inset-0 bg-[#fff8f4]/60 backdrop-blur-[0.5px] flex flex-col items-center justify-center z-20 pointer-events-none animate-modal-in">
+            <div class="mat-bust-overlay absolute inset-0 bg-[#fff8f4]/60 backdrop-blur-[0.5px] flex flex-col items-center justify-center z-20 pointer-events-none animate-modal-in">
               <div class="border-2 border-[#ae291b] bg-[#fffdf8]/95 text-[#ae291b] px-4 py-1 rounded font-display font-black tracking-widest text-sm sm:text-base uppercase rotate-[-8deg] shadow-md">
                 BUSTED &bull; 0 PTS
               </div>
@@ -265,6 +252,7 @@ export class PlayerTile implements OnChanges, OnDestroy {
   isOnline = input<boolean>(false);
   targetScore = input<number>(200);
   totalPlayers = input<number>(3);
+  compactPhone = input(false);
   isFlipThreeTarget = input<boolean>(false);
   flipThreeRemaining = input<number>(0);
   turnRemainingSeconds = input<number | null>(null);
@@ -298,6 +286,8 @@ export class PlayerTile implements OnChanges, OnDestroy {
     return p.roundCards;
   });
 
+  handRevision = computed(() => this.visibleCards().map(card => card.id).join(','));
+
   showFlipThreePowerup = computed(() => {
     const p = this.player();
     if (!p || (p.status === 'BUSTED' && this.isBustSettled())) return false;
@@ -305,7 +295,7 @@ export class PlayerTile implements OnChanges, OnDestroy {
   });
 
   // Measure the hand itself; player count is not a reliable proxy for mat width.
-  cardSize = computed<'xs' | 'small'>(() => this.handWidth() < 220 ? 'xs' : 'small');
+  cardSize = computed<'xs' | 'small'>(() => this.compactPhone() || this.handWidth() < 220 ? 'xs' : 'small');
   handGridColumns = computed(() => {
     const count = this.visibleCards().length;
     const cardWidth = this.cardSize() === 'xs' ? 42 : 48;
