@@ -160,7 +160,7 @@ import { MobileHand } from './mobile-hand';
 
               @if (p.hasFlipSevenBonus || p.status === 'FLIP_7_WINNER') {
                 <span class="text-[#ae291b] font-bold flex items-center gap-0.5">
-                  <mat-icon class="text-xs">emoji_events</mat-icon> +15 FLIP 7 BONUS!
+                  <img class="flip-bonus-icon" src="icons/flip7-bonus.png" alt="+15 point Flip 7 bonus" width="42" height="30" />
                 </span>
               } @else if (departingCardIds().length) {
                 <span class="text-[#ae291b] font-bold">Second Chance used</span>
@@ -232,9 +232,8 @@ import { MobileHand } from './mobile-hand';
           <!-- Busted Stamped Overlay (Shown AFTER the busting card slide-up animation completes) -->
           @if (p.status === 'BUSTED' && isBustSettled()) {
             <div class="mat-bust-overlay absolute inset-0 bg-[#fff8f4]/60 backdrop-blur-[0.5px] flex flex-col items-center justify-center z-20 pointer-events-none animate-modal-in">
-              <div class="border-2 border-[#ae291b] bg-[#fffdf8]/95 text-[#ae291b] px-4 py-1 rounded font-display font-black tracking-widest text-sm sm:text-base uppercase rotate-[-8deg] shadow-md">
-                BUSTED &bull; 0 PTS
-              </div>
+              <img class="bust-art" src="icons/bust.png" alt="Bust!" width="160" height="90" />
+              <span class="font-stamp text-xs font-bold text-[#ae291b]">0 PTS</span>
             </div>
           }
         </div>

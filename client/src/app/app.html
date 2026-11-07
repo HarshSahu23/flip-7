@@ -37,8 +37,7 @@
       (click)="returnToHome()"
       class="brand-title font-display font-black text-base sm:text-lg tracking-tight text-[#1d3557] whitespace-nowrap shrink-0 cursor-pointer hover:opacity-80 transition"
     >
-      <span class="brand-mark" aria-hidden="true">7</span>
-      <span>FLIP <span class="text-[#E04D3A]">7</span><small class="brand-subtitle hidden xs:block">THE CARD GAME</small></span>
+      <img class="brand-logo" src="icons/flip7-logo.png" alt="Flip 7 — The Card Game" width="108" height="68" />
     </button>
 
     @if (!isBoardActive()) {
@@ -313,6 +312,7 @@
       <app-odds-matrix-drawer
         [remainingDeckCounts]="state.remainingDeckCounts"
         [drawPileCount]="state.drawPileCount"
+        [deckCount]="deckCountForPlayers(state.players.length)"
         [activePlayer]="activePlayer()"
         (dismiss)="closeDrawers()"
       />

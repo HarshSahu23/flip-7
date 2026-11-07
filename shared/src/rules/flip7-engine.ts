@@ -57,13 +57,19 @@ export const PRESET_PLAYER_COLORS = [
   '#8b4c11', // Amber Walnut
 ];
 
+/** One complete deck per group of up to 18 seated players. */
+export function deckCountForPlayers(playerCount: number): number {
+  return Math.max(1, Math.ceil(playerCount / 18));
+}
+
 /**
  * Generates the official 94-card Flip 7 deck:
  * - 79 Number Cards: 0 (x1), 1 (x1), 2 (x2), ..., 12 (x12)
  * - 9 Action Cards: Second Chance (x3), Freeze (x3), Flip Three (x3)
  * - 6 Modifier Cards: +2, +4, +6, +8, +10, x2 (1 each)
  */
-export function createOfficialDeck(): Card[] {
+export function createOfficialDeck(deckCount = 1): Card[] {
+  if (!Number.isInteger(deckCount) || deckCount < 1) throw new RangeError('Invalid deck count.');
   const cards: Card[] = [];
   let seq = 1;
 
@@ -151,7 +157,10 @@ export function createOfficialDeck(): Card[] {
     colorTheme: 'gold',
   });
 
-  return cards;
+  if (deckCount === 1) return cards;
+  return Array.from({ length: deckCount }, (_, deck) => cards.map(card => ({
+    ...card, id: `${card.id}_deck_${deck + 1}`,
+  }))).flat();
 }
 
 /**
@@ -275,7 +284,8 @@ export function checkFlipSevenCondition(cards: Card[]): boolean {
 export function calculateOddsMatrixFromCounts(
   remainingDeckCounts: Record<string, number>,
   drawPileCount: number,
-  activePlayer: PlayerState | null
+  activePlayer: PlayerState | null,
+  deckCount = 1
 ): OddsMatrixAnalysis {
   const activeNumbers = new Set<number>(
     (activePlayer?.numberCards || [])
@@ -294,7 +304,7 @@ export function calculateOddsMatrixFromCounts(
   const stats: CardCountStat[] = [];
 
   for (let num = 0; num <= 12; num++) {
-    const total = NUMBER_CARD_COUNTS[num];
+    const total = NUMBER_CARD_COUNTS[num] * deckCount;
     const inDeck = remainingDeckCounts[`NUM_${num}`] || 0;
     const isHazard = activeNumbers.has(num);
     stats.push({
@@ -315,9 +325,9 @@ export function calculateOddsMatrixFromCounts(
     key: 'ACT_SECOND_CHANCE',
     label: '2nd Chance',
     category: 'ACTION',
-    totalInDeck: 3,
+    totalInDeck: 3 * deckCount,
     inDeckRemaining: scInDeck,
-    revealedCount: Math.max(0, 3 - scInDeck),
+    revealedCount: Math.max(0, 3 * deckCount - scInDeck),
     drawChancePercent: drawPileCount > 0 ? (scInDeck / drawPileCount) * 100 : 0,
     isBustHazardForActivePlayer: false,
   });
@@ -327,9 +337,9 @@ export function calculateOddsMatrixFromCounts(
     key: 'ACT_FREEZE',
     label: 'Freeze',
     category: 'ACTION',
-    totalInDeck: 3,
+    totalInDeck: 3 * deckCount,
     inDeckRemaining: freezeInDeck,
-    revealedCount: Math.max(0, 3 - freezeInDeck),
+    revealedCount: Math.max(0, 3 * deckCount - freezeInDeck),
     drawChancePercent: drawPileCount > 0 ? (freezeInDeck / drawPileCount) * 100 : 0,
     isBustHazardForActivePlayer: false,
   });
@@ -339,9 +349,9 @@ export function calculateOddsMatrixFromCounts(
     key: 'ACT_FLIP_THREE',
     label: 'Flip 3',
     category: 'ACTION',
-    totalInDeck: 3,
+    totalInDeck: 3 * deckCount,
     inDeckRemaining: flip3InDeck,
-    revealedCount: Math.max(0, 3 - flip3InDeck),
+    revealedCount: Math.max(0, 3 * deckCount - flip3InDeck),
     drawChancePercent: drawPileCount > 0 ? (flip3InDeck / drawPileCount) * 100 : 0,
     isBustHazardForActivePlayer: false,
   });
@@ -358,9 +368,9 @@ export function calculateOddsMatrixFromCounts(
     key: 'MOD_ALL',
     label: 'Modifiers (+/x2)',
     category: 'MODIFIER',
-    totalInDeck: 6,
+    totalInDeck: 6 * deckCount,
     inDeckRemaining: modsInDeck,
-    revealedCount: Math.max(0, 6 - modsInDeck),
+    revealedCount: Math.max(0, 6 * deckCount - modsInDeck),
     drawChancePercent: drawPileCount > 0 ? (modsInDeck / drawPileCount) * 100 : 0,
     isBustHazardForActivePlayer: false,
   });
@@ -387,6 +397,7 @@ export interface InternalFlipThreeQueue {
   targetPlayerId: string;
   cardsLeft: number;
   queuedActions: { card: Card; drawerId: string }[];
+  remainingQueuedActions: { card: Card; drawerId: string }[];
   returnContext: InternalResumeContext;
 }
 
@@ -409,6 +420,7 @@ export interface InternalEngineState {
   initialDealQueue: string[];
   pendingInterrupt: (PendingActionInterrupt & {
     remainingQueuedActions?: { card: Card; drawerId: string }[];
+    resumeFlipThree?: boolean;
   }) | null;
   resumeContext: InternalResumeContext | null;
   flipThreeQueue: InternalFlipThreeQueue | null;
@@ -426,7 +438,7 @@ export class Flip7GameEngine {
   private state: InternalEngineState;
   private randomIndexFn: (maxExclusive: number) => number;
   private pendingDrawId: string | null = null;
-  private deckGeneration = 0;
+  private deckCount: number;
 
   constructor(
     options: {
@@ -468,7 +480,8 @@ export class Flip7GameEngine {
       hasFlipSevenBonus: false,
     }));
 
-    const initialDeck = shuffleDeck(createOfficialDeck(), this.randomIndexFn);
+    this.deckCount = deckCountForPlayers(players.length);
+    const initialDeck = shuffleDeck(createOfficialDeck(this.deckCount), this.randomIndexFn);
 
     this.state = {
       roomId: options.roomId,
@@ -616,6 +629,7 @@ export class Flip7GameEngine {
       hasSecondChance: false,
       hasFlipSevenBonus: false,
     });
+    this.resizeLobbyDeck();
 
     this.appendFeed({
       type: 'SYSTEM',
@@ -629,6 +643,7 @@ export class Flip7GameEngine {
     if (this.state.status === 'WAITING_FOR_PLAYERS') {
       const leaving = this.state.players.find((p) => p.id === playerId);
       this.state.players = this.state.players.filter((p) => p.id !== playerId);
+      this.resizeLobbyDeck();
       if (leaving) {
         this.appendFeed({
           type: 'SYSTEM',
@@ -677,7 +692,14 @@ export class Flip7GameEngine {
     this.state.actionFeed = [item, ...this.state.actionFeed].slice(0, Math.max(100, this.state.config.maxPlayers * 4));
   }
 
-  private drawNextCard(): Card {
+  private resizeLobbyDeck(): void {
+    const count = deckCountForPlayers(this.state.players.length);
+    if (count === this.deckCount) return;
+    this.deckCount = count;
+    this.state.drawPile = shuffleDeck(createOfficialDeck(count), this.randomIndexFn);
+  }
+
+  private drawNextCard(): Card | null {
     if (this.state.drawPile.length === 0) {
       if (this.state.discardPile.length > 0) {
         this.state.drawPile = shuffleDeck([...this.state.discardPile], this.randomIndexFn);
@@ -686,16 +708,11 @@ export class Flip7GameEngine {
           type: 'SYSTEM',
           message: `Draw pile exhausted mid-round. Reshuffled ${this.state.drawPile.length} cards from discard pile!`,
         });
-      } else {
-        // Large tables can exhaust every physical card. Keep added deck instances
-        // distinct from cards still in hands so presentation keys remain unique.
-        const generation = ++this.deckGeneration;
-        this.state.drawPile = shuffleDeck(createOfficialDeck().map((card) => ({
-          ...card, id: `${card.id}_deck_${generation}`,
-        })), this.randomIndexFn);
       }
     }
-    const card = this.state.drawPile.shift()!;
+    // Cards still on a mat must never be recycled or replaced with a fresh deck.
+    const card = this.state.drawPile.shift();
+    if (!card) return null;
     this.pendingDrawId = card.id;
     return card;
   }
@@ -738,8 +755,6 @@ export class Flip7GameEngine {
       if (this.state.discardPile.length > 0) {
         this.state.drawPile = shuffleDeck([...this.state.discardPile], this.randomIndexFn);
         this.state.discardPile = [];
-      } else {
-        this.state.drawPile = shuffleDeck(createOfficialDeck(), this.randomIndexFn);
       }
     }
 
@@ -795,7 +810,8 @@ export class Flip7GameEngine {
     }
     if (this.state.pendingInterrupt) return false;
     const player = this.state.players[this.state.activePlayerIndex];
-    return Boolean(player && player.status === 'ACTIVE');
+    return Boolean(player && player.status === 'ACTIVE' &&
+      (this.state.drawPile.length || this.state.discardPile.length));
   }
 
   /**
@@ -885,6 +901,10 @@ export class Flip7GameEngine {
     }
 
     const drawnCard = this.drawNextCard();
+    if (!drawnCard) {
+      this.state.initialDealQueue.shift();
+      return;
+    }
     this.state.activeCard = drawnCard;
 
     if (drawnCard.category === 'ACTION') {
@@ -981,6 +1001,7 @@ export class Flip7GameEngine {
     if (!player || player.status !== 'ACTIVE') return;
 
     const drawnCard = this.drawNextCard();
+    if (!drawnCard) return;
     this.state.activeCard = drawnCard;
 
     if (drawnCard.category === 'ACTION') {
@@ -1236,16 +1257,22 @@ export class Flip7GameEngine {
         card: interrupt.actionCard,
       });
 
+      if (interrupt.resumeFlipThree && this.state.flipThreeQueue) {
+        this.state.status = 'IN_PROGRESS';
+        if (this.state.flipThreeQueue.cardsLeft <= 0) this.completeFlipThreeSequence();
+        this.refreshTurnDeadline();
+        return this.getPublicState();
+      }
       this.resumeFromContext(resumeContext, remainingQueued);
       return this.getPublicState();
     }
 
     if (interrupt.actionType === 'FREEZE') {
+      targetPlayer.roundCards.push(interrupt.actionCard);
       const points = calculateRoundPoints(targetPlayer.roundCards).totalPoints;
       targetPlayer.status = 'FROZEN';
       targetPlayer.roundScore = points;
       targetPlayer.totalScore += points;
-      this.state.discardPile.push(interrupt.actionCard);
 
       this.state.pendingInterrupt = null;
       this.state.resumeContext = null;
@@ -1259,6 +1286,7 @@ export class Flip7GameEngine {
       });
 
       if (this.isRoundFinished()) {
+        this.state.discardPile.push(...remainingQueued.map(action => action.card));
         this.finishRound('ALL_DONE');
         return this.getPublicState();
       }
@@ -1269,7 +1297,8 @@ export class Flip7GameEngine {
 
     if (interrupt.actionType === 'FLIP_THREE') {
       const targetIdx = this.state.players.findIndex((p) => p.id === targetPlayerId);
-      this.state.discardPile.push(interrupt.actionCard);
+      targetPlayer.roundCards.push(interrupt.actionCard);
+      this.syncPlayerCardBuckets(targetPlayer);
 
       const fallbackContext: InternalResumeContext = resumeContext || {
         stage: 'IN_PROGRESS',
@@ -1287,7 +1316,8 @@ export class Flip7GameEngine {
       this.state.flipThreeQueue = {
         targetPlayerId,
         cardsLeft: 3,
-        queuedActions: [...remainingQueued],
+        queuedActions: [],
+        remainingQueuedActions: [...remainingQueued],
         returnContext: fallbackContext,
       };
 
@@ -1313,14 +1343,17 @@ export class Flip7GameEngine {
     const targetIdx = this.state.players.findIndex((p) => p.id === f3.targetPlayerId);
     const player = this.state.players[targetIdx];
     if (!player || player.status !== 'ACTIVE') {
-      this.state.flipThreeQueue = null;
-      this.resumeFromContext(f3.returnContext, f3.queuedActions);
+      this.completeFlipThreeSequence();
       return;
     }
 
     this.state.activePlayerIndex = targetIdx;
 
     const drawnCard = this.drawNextCard();
+    if (!drawnCard) {
+      this.completeFlipThreeSequence();
+      return;
+    }
     this.state.activeCard = drawnCard;
     f3.cardsLeft -= 1;
     const stepNumber = 3 - f3.cardsLeft;
@@ -1361,17 +1394,22 @@ export class Flip7GameEngine {
           (p) => p.status === 'ACTIVE' && !p.hasSecondChance && p.id !== player.id
         );
         if (eligibleOthers.length > 0) {
-          const recipient = eligibleOthers[0];
-          recipient.hasSecondChance = true;
-          recipient.roundCards.push(drawnCard);
-          this.syncPlayerCardBuckets(recipient);
+          this.state.status = 'AWAITING_ACTION_TARGET';
+          this.state.pendingInterrupt = {
+            sourcePlayerId: player.id,
+            actionCard: drawnCard,
+            actionType: 'SECOND_CHANCE',
+            eligibleTargetIds: eligibleOthers.map(p => p.id),
+            resumeFlipThree: true,
+          };
           this.appendFeed({
             type: 'ACTION_TRIGGER',
-            message: `${player.displayName} drew extra Second Chance during Flip Three (${stepNumber}/3)! Passed to ${recipient.displayName}.`,
+            message: `${player.displayName} drew extra Second Chance during Flip Three (${stepNumber}/3)! Choose an active player to receive it.`,
             actorId: player.id,
-            targetId: recipient.id,
             card: drawnCard,
           });
+          this.refreshTurnDeadline();
+          return;
         } else {
           this.state.discardPile.push(drawnCard);
           this.appendFeed({
@@ -1434,9 +1472,9 @@ export class Flip7GameEngine {
           }
           return;
         } else {
-          // BUST during Flip Three: stop immediately and discard any queued actions!
+          // Only actions drawn in this sequence are cancelled by this player's bust.
           for (const qa of f3.queuedActions) {
-            this.state.discardPile.push(qa.card);
+            player.roundCards.push(qa.card);
           }
           const returnCtx = f3.returnContext;
           this.state.flipThreeQueue = null;
@@ -1453,11 +1491,12 @@ export class Flip7GameEngine {
           });
 
           if (this.isRoundFinished()) {
+            this.state.discardPile.push(...f3.remainingQueuedActions.map(action => action.card));
             this.finishRound('ALL_DONE');
             return;
           }
 
-          this.resumeFromContext(returnCtx, []);
+          this.resumeFromContext(returnCtx, f3.remainingQueuedActions);
           return;
         }
       } else {
@@ -1469,6 +1508,7 @@ export class Flip7GameEngine {
           for (const qa of f3.queuedActions) {
             this.state.discardPile.push(qa.card);
           }
+          this.state.discardPile.push(...f3.remainingQueuedActions.map(action => action.card));
           this.triggerFlipSevenJackpot(player, targetIdx, drawnCard);
           return;
         }
@@ -1492,7 +1532,7 @@ export class Flip7GameEngine {
     if (!f3) return;
 
     const returnCtx = f3.returnContext;
-    const queued = [...f3.queuedActions];
+    const queued = [...f3.remainingQueuedActions, ...f3.queuedActions];
     this.state.flipThreeQueue = null;
 
     this.resumeFromContext(returnCtx, queued);
@@ -1503,6 +1543,7 @@ export class Flip7GameEngine {
     queuedActions: { card: Card; drawerId: string }[]
   ): void {
     if (this.isRoundFinished()) {
+      this.state.discardPile.push(...queuedActions.map(action => action.card));
       this.finishRound('ALL_DONE');
       return;
     }
@@ -1510,10 +1551,16 @@ export class Flip7GameEngine {
     if (queuedActions.length > 0) {
       const nextAction = queuedActions[0];
       const remainingQueued = queuedActions.slice(1);
+      const drawer = this.state.players.find((p) => p.id === nextAction.drawerId);
+      if (drawer?.status === 'BUSTED') {
+        // A later nested sequence may have busted the original drawer.
+        drawer.roundCards.splice(Math.max(0, drawer.roundCards.length - 1), 0, nextAction.card);
+        this.resumeFromContext(returnContext, remainingQueued);
+        return;
+      }
       const activePlayers = this.state.players.filter((p) => p.status === 'ACTIVE');
 
       if (activePlayers.length > 0) {
-        const drawer = this.state.players.find((p) => p.id === nextAction.drawerId);
         const actionType: ActionType =
           nextAction.card.actionType === 'FREEZE' ? 'FREEZE' : 'FLIP_THREE';
 
@@ -1648,7 +1695,8 @@ export class Flip7GameEngine {
   }
 
   public restartMatch(): PublicRoomState {
-    const initialDeck = shuffleDeck(createOfficialDeck(), this.randomIndexFn);
+    this.deckCount = deckCountForPlayers(this.state.players.length);
+    const initialDeck = shuffleDeck(createOfficialDeck(this.deckCount), this.randomIndexFn);
     this.state.drawPile = initialDeck;
     this.state.discardPile = [];
     this.state.roundNumber = 1;

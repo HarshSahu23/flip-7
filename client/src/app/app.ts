@@ -13,7 +13,7 @@ import {
   afterRenderEffect,
 } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { ActionFeedEntry, MAX_OFFLINE_PLAYERS, MAX_ONLINE_PLAYERS } from '@flip7/shared';
+import { ActionFeedEntry, MAX_OFFLINE_PLAYERS, MAX_ONLINE_PLAYERS, deckCountForPlayers } from '@flip7/shared';
 import { GameSessionAdapter } from './core/sessions/game-session.adapter';
 import { ActiveSessionCoordinatorService } from './core/sessions/active-session-coordinator.service';
 import { RuntimeConfigService } from './core/config/runtime-config.service';
@@ -70,6 +70,7 @@ export type ScreenView = 'HOME' | 'OFFLINE_SETUP' | 'ONLINE_LOBBY' | 'BOARD';
   styleUrl: './app.css',
 })
 export class App implements OnInit, OnDestroy {
+  readonly deckCountForPlayers = deckCountForPlayers;
   readonly maxOfflinePlayers = MAX_OFFLINE_PLAYERS;
   readonly maxOnlinePlayers = MAX_ONLINE_PLAYERS;
   public session = inject(GameSessionAdapter);
@@ -179,7 +180,7 @@ export class App implements OnInit, OnDestroy {
     if (this.isFlippingCard() || this.isAnimating() || this.activeDrawer() || this.showRulesModal() || this.showLifetimeStatsModal()) return false;
     if (s.status !== 'IN_PROGRESS') return false;
     if (s.pendingInterrupt || s.flipThreeActive) return false;
-    return this.isMyTurn() && ap.status === 'ACTIVE';
+    return this.isMyTurn() && ap.status === 'ACTIVE' && (s.drawPileCount > 0 || s.discardPileCount > 0);
   });
 
   canStay = computed(() => {

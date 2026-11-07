@@ -27,16 +27,17 @@ test('opening Flip Three automatically deals one card per interval', t => {
   t.after(() => room.dispose());
   const selected = room.selectTarget('b', 'c');
   assert.equal(selected.state.flipThreeActive.remainingDraws, 3);
+  assert.equal(selected.state.players[2].roundCards[0].actionType, 'FLIP_THREE');
   assert.equal(updates.length, 0);
   t.mock.timers.tick(AUTO_DEAL_INTERVAL_MS - 1);
   assert.equal(updates.length, 0);
   t.mock.timers.tick(1);
   assert.equal(updates.length, 1);
-  assert.equal(updates[0].players[2].roundCards.length, 1);
+  assert.equal(updates[0].players[2].numberCards.length, 1);
   assert.equal(updates[0].flipThreeActive.remainingDraws, 2);
   t.mock.timers.tick(AUTO_DEAL_INTERVAL_MS);
   assert.equal(updates.length, 2);
-  assert.equal(updates[1].players[2].roundCards.length, 2);
+  assert.equal(updates[1].players[2].numberCards.length, 2);
   t.mock.timers.tick(AUTO_DEAL_INTERVAL_MS);
   assert.equal(updates.length, 3);
   assert.equal(updates[2].flipThreeActive, null);
@@ -74,7 +75,7 @@ for (const targetId of ['b', 'c']) {
       assert.equal(updates.at(-1).flipThreeActive?.remainingDraws ?? 0, remaining);
     }
     assert.equal(updates.length, 3);
-    assert.equal(room.getPublicState().players.find(p => p.id === targetId).roundCards.length, 4);
+    assert.equal(room.getPublicState().players.find(p => p.id === targetId).numberCards.length, 4);
     assert.equal(room.getPublicState().currentTurnPlayerId, 'c');
     assert.equal(room.getPublicState().status, 'IN_PROGRESS');
   });
@@ -97,7 +98,7 @@ test('queued Freeze then Flip Three resumes automatic dealing after each target 
   assert.equal(updates.length, 6);
   assert.equal(room.getPublicState().flipThreeActive, null);
   assert.equal(room.getPublicState().pendingInterrupt, null);
-  assert.equal(room.getPublicState().players[1].roundCards.length, 4);
+  assert.equal(room.getPublicState().players[1].numberCards.length, 4);
 });
 
 test('forced dealing uses the queued recipient even if normal turn ownership changed', t => {
@@ -109,7 +110,7 @@ test('forced dealing uses the queued recipient even if normal turn ownership cha
   room.engine.getInternalState().activePlayerIndex = 0;
   for (let i = 0; i < 3; i++) t.mock.timers.tick(AUTO_DEAL_INTERVAL_MS);
   assert.equal(updates.length, 3);
-  assert.equal(room.getPublicState().players[2].roundCards.length, 4);
+  assert.equal(room.getPublicState().players[2].numberCards.length, 4);
   assert.equal(room.getPublicState().flipThreeActive, null);
 });
 

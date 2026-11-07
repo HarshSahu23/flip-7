@@ -93,6 +93,9 @@ export class AuthService {
       this.firebaseAuth = getAuth(this.firebaseApp);
 
       onIdTokenChanged(this.firebaseAuth, async (user) => {
+        // Anonymous auth can emit before updateProfile has saved the nickname.
+        // Explicit sign-in owns the profile update and session exchange.
+        if (this._isLoading()) return;
         const version = ++this.authStateVersion;
         if (user) {
           try {
@@ -158,6 +161,7 @@ export class AuthService {
    * Signs in anonymously using Firebase Anonymous Auth (`signInAnonymously`).
    */
   public async continueAsGuest(nickname: string): Promise<AuthUser> {
+    this.authStateVersion++;
     this._isLoading.set(true);
     this._authError.set(null);
     const cleanName =
@@ -185,6 +189,7 @@ export class AuthService {
    * so guests never lose their current UID or session progress.
    */
   public async signInOrLinkWithGoogle(preferredDisplayName?: string): Promise<AuthUser> {
+    this.authStateVersion++;
     this._isLoading.set(true);
     this._authError.set(null);
 

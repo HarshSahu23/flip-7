@@ -48,7 +48,7 @@ test('opening Flip Three resolves before dealing resumes and handles a later dup
   assert.equal(state.status, 'AWAITING_ACTION_TARGET');
   state = engine.selectActionTarget('c', 'b');
   assert.equal(state.flipThreeActive.remainingDraws, 3);
-  assert.equal(state.players[2].roundCards.length, 0);
+  assert.equal(state.players[2].roundCards[0].actionType, 'FLIP_THREE');
   state = engine.hit('c');
   assert.equal(state.flipThreeActive.remainingDraws, 2);
   state = engine.hit('c');

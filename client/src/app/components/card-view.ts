@@ -80,9 +80,7 @@ import { CardPreloaderService, cardImagePath } from '../game/card-preloader.serv
         <!-- Busting Card Highlight Ring & Badge -->
         @if (isBustingCard()) {
           <div class="absolute inset-0 rounded-lg sm:rounded-xl ring-2 ring-[#ae291b] bg-[#ae291b]/15 pointer-events-none flex items-end justify-center pb-1">
-            <span class="bg-[#ae291b] text-white px-1.5 py-0.2 rounded font-stamp font-black text-[8px] uppercase tracking-wider shadow-sm">
-              BUST!
-            </span>
+            <img src="icons/bust.png" alt="Bust!" class="w-10 h-auto" width="40" height="23" />
           </div>
         } @else if (isBusted()) {
           <div class="absolute inset-0 flex items-center justify-center bg-[#ae291b]/15 pointer-events-none"></div>

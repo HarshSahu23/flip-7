@@ -124,7 +124,7 @@ import { MatIconModule } from '@angular/material/icon';
       <!-- Footer Info -->
       <div class="p-3 bg-[#faf2ed] border-t border-[#e2bfb9] text-[11px] font-stamp text-[#5a413d] flex items-center justify-between">
         <span>Cards in Draw Pile: <strong class="text-[#1e1b18] font-bold">{{ odds().deckRemainingCount }}</strong></span>
-        <span>Standard: 94 Cards</span>
+        <span>{{ deckCount() }} {{ deckCount() === 1 ? 'deck' : 'decks' }} · {{ deckCount() * 94 }} cards</span>
       </div>
     </div>
   `,
@@ -133,13 +133,15 @@ export class OddsMatrixDrawer {
   remainingDeckCounts = input.required<Record<string, number>>();
   drawPileCount = input.required<number>();
   activePlayer = input<PlayerState | null>(null);
+  deckCount = input(1);
   dismiss = output<void>();
 
   odds = computed(() => {
     return calculateOddsMatrixFromCounts(
       this.remainingDeckCounts(),
       this.drawPileCount(),
-      this.activePlayer()
+      this.activePlayer(),
+      this.deckCount()
     );
   });
 

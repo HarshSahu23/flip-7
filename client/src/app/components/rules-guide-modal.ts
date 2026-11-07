@@ -63,7 +63,7 @@ import { MatIconModule } from '@angular/material/icon';
                   <ul class="text-[#5a413d] text-[11px] mt-0.5 space-y-0.5">
                     <li>&bull; <strong>Second Chance (x3):</strong> Adds a 2nd heart shield against duplicate bust.</li>
                     <li>&bull; <strong>Freeze (x3):</strong> Ices a chosen player and banks their round points.</li>
-                    <li>&bull; <strong>Flip Three (x3):</strong> Automatically deals 3 cards one by one to chosen target.</li>
+                    <li>&bull; <strong>Flip Three (x3):</strong> Draw three cards one at a time. A Second Chance can be used immediately. Resolve any Freeze or Flip Three cards after the three draws, if the drawer has not busted. Stop early on a bust or Flip 7.</li>
                   </ul>
                 </div>
               </div>
@@ -98,7 +98,8 @@ import { MatIconModule } from '@angular/material/icon';
               <span>4. Persistent Deck & Round Flow</span>
             </h3>
             <div class="space-y-1 text-xs text-[#5a413d]">
-              <p><strong>Persistent Deck:</strong> At the end of a round, dealt player cards move to the discard pile and the remaining draw pile is <em>not</em> reshuffled until it runs empty mid-round.</p>
+              <p><strong>Decks:</strong> Use one 94-card deck for every 18 players: 1–18 use one deck, 19–36 use two, and so on.</p>
+              <p><strong>Persistent Deck:</strong> Set the round's cards aside and pass the remaining deck to the left, making that player the new dealer. Shuffle only the discards when the draw pile runs out. During a mid-round reshuffle, leave every player's cards on their mat, including busted players.</p>
               <p><strong>Stage A (Initial Deal):</strong> Dealer deals 1 card face-up to each player clockwise. Any Action cards drawn pause the deal immediately to be resolved.</p>
               <p><strong>Stage B (Turn Loop):</strong> Players take turns choosing to <strong>Hit</strong> or <strong>Bank</strong>. You must have at least 1 card in front of you to Bank.</p>
             </div>
