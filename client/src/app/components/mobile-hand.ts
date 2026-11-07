@@ -1,7 +1,7 @@
 import { Directive, ElementRef, DestroyRef, afterRenderEffect, computed, inject, input, signal } from '@angular/core';
 
-const EXPAND_DELAY_MS = 600;
-const IDLE_MS = 2400;
+const EXPAND_DELAY_MS = 250;
+const IDLE_MS = 1800;
 const SPREAD_MS = 520;
 const CARD_GAP = 1;
 
