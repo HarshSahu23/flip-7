@@ -154,7 +154,7 @@
         <section class="discovery-card create-card">
           <div class="discovery-top"><span class="salon-kicker">Host a table</span><mat-icon aria-hidden="true">add_circle_outline</mat-icon></div>
           <h2>Create a Match</h2><p>Choose your point target and table size. Invite friends with a private room code.</p>
-          <div class="discovery-bottom"><span>{{ selectedTargetPoints() }} points · Up to {{ selectedMaxPlayers() }} players</span><button type="button" (click)="lobbyView.set('create')">Configure table <mat-icon>arrow_forward</mat-icon></button></div>
+          <div class="discovery-bottom"><span>{{ selectedTargetPoints() }} points · Up to 64 players</span><button type="button" (click)="lobbyView.set('create')">Configure table <mat-icon>arrow_forward</mat-icon></button></div>
         </section>
         <section class="discovery-card join-card">
           <div class="discovery-top"><span class="salon-kicker">Join friends or find players</span><mat-icon aria-hidden="true">vpn_key</mat-icon></div>
@@ -180,7 +180,7 @@
             </div>
           </div>
           <div class="salon-field"><div class="field-heading"><h2>Room capacity</h2></div><app-player-count-control [value]="selectedMaxPlayers()" [maximum]="maxPlayers" (valueChange)="selectedMaxPlayers.set($event)" /></div>
-          <button type="button" class="salon-primary salon-launch" (click)="onCreateRoom()"><mat-icon>add_circle_outline</mat-icon><span>Create private room<small>{{ selectedTargetPoints() }} pts · {{ selectedMaxPlayers() }} players</small></span></button>
+          <button type="button" class="salon-primary salon-launch" (click)="onCreateRoom()"><mat-icon>add_circle_outline</mat-icon><span>Create private room</span></button>
         </section>
         <p class="salon-note"><mat-icon>info_outline</mat-icon>Your room code is generated when you create the room.</p>
       } @else {
