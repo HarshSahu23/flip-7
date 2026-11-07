@@ -179,7 +179,7 @@ import { PlayerCountControl } from './player-count-control';
                 Choose Your Table Identity
               </h2>
               <p class="text-xs text-[#5a413d] max-w-md mx-auto leading-relaxed">
-                Play immediately as an anonymous guest, or sign in with Google to persist your lifetime statistics, win record, and Flip 7 jackpots in PostgreSQL.
+                Play immediately as an anonymous guest, or sign in with Google to persist your lifetime statistics, win record, and Flip 7 jackpots.
               </p>
             </div>
 

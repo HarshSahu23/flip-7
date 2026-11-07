@@ -27,9 +27,6 @@ import { MatIconModule } from '@angular/material/icon';
               <h2 class="text-lg font-display font-black text-[#1e1b18] tracking-tight">
                 Lifetime Career & Past Matches
               </h2>
-              <p class="text-xs text-[#5a413d] font-stamp">
-                PostgreSQL persistent player ledger
-              </p>
             </div>
           </div>
           <button
