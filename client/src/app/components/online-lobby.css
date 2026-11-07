@@ -1,0 +1,101 @@
+:host { --stamp: 'Space Grotesk', sans-serif; --display: 'Epilogue', sans-serif; display: block; height: 100%; min-height: 0; }
+button { font: 700 12px var(--stamp); cursor: pointer; }
+summary { cursor: pointer; }
+.salon-page { height: 100%; overflow-y: auto; padding: 12px 16px 28px; background: #fff8f4; }
+.salon-content { width: 100%; max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.salon-profile { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px; border-radius: 16px; background: #faf2ed; }
+.salon-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: 11px; color: #5a413d; background: #fff8f4;  }
+.salon-icon:hover { background: #eee7e1; }
+.salon-icon mat-icon { width: 21px; height: 21px; font-size: 21px; }
+.salon-icon > span { display: none; }
+.salon-avatar { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; background: #ae291b; color: white; font: 800 13px var(--display); }
+.salon-identity { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.salon-identity strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 14px var(--display); }
+.salon-identity > span { font: 600 10px var(--stamp); color: #8e706b; }
+.salon-account-actions { display: flex; align-items: center; flex-shrink: 0; gap: 4px; }
+.link-google { color: #30476a; }
+.salon-intro { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px; border-radius: 18px; background: #f4ece7; }
+.salon-intro h1 { font: 800 clamp(21px, 4.5vw, 30px)/1.2 var(--display); letter-spacing: -.035em; margin: 6px 0 9px; }
+.salon-intro p { font-size: 13px; color: #5a413d; line-height: 1.5; }
+.salon-intro > mat-icon { color: #ae291b; width: 32px; height: 32px; font-size: 32px; flex-shrink: 0; }
+.salon-kicker { font: 700 10px/1.4 var(--stamp); letter-spacing: .1em; text-transform: uppercase; }
+.salon-intro .salon-kicker { color: #ae291b; }
+.salon-discovery { display: grid; gap: 16px; }
+.discovery-card { position: relative; isolation: isolate; overflow: hidden; padding: 24px; border-radius: 20px; color: #fff8f4; box-shadow: 0 3px 0 #1e1b1826, 0 6px 12px #1e1b1810; }
+.discovery-card::after { content: ''; position: absolute; z-index: -1; width: 220px; height: 220px; border-radius: 50%; top: -80px; right: -90px; background: #ffffff12; pointer-events: none; }
+.create-card { background: #ae291b; }
+.join-card { background: #485f84; }
+.discovery-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.discovery-top > mat-icon { width: 32px; height: 32px; font-size: 32px; opacity: .9; }
+.discovery-card h2 { font: 800 clamp(26px, 5vw, 34px)/1.15 var(--display); letter-spacing: -.04em; margin: 10px 0 16px; }
+.discovery-card p { max-width: 430px; font-size: 14px; line-height: 1.6; }
+.discovery-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-top: 24px; }
+.discovery-bottom > span { font: 600 10px var(--stamp); }
+.discovery-bottom button { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 16px; border-radius: 12px; background: #fff8f4; color: #ae291b;   }
+.join-card .discovery-bottom button { color: #001b3c; background: #d5e3ff; }
+.salon-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 5px; border-radius: 14px; background: #eee7e1; }
+.salon-tabs button { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 6px; min-width: 0; min-height: 46px; border-radius: 10px; color: #5a413d;   }
+.salon-tabs mat-icon { width: 18px; height: 18px; font-size: 18px; flex-shrink: 0; }
+.salon-tabs .selected-create { background: #ae291b; color: white; box-shadow: 0 2px 5px #1e1b181a; }
+.salon-tabs .selected-join { background: #485f84; color: white; box-shadow: 0 2px 5px #1e1b181a; }
+.salon-panel { min-width: 0; padding: 22px; border-radius: 18px; background: #fff; box-shadow: 0 3px 0 #e3dcd6, 0 5px 12px #1e1b180a; }
+.panel-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.panel-heading :is(h1,h2) { min-width: 0; font: 800 22px/1.25 var(--display); letter-spacing: -.03em; }
+.panel-icon { display: grid; place-items: center; width: 32px; height: 34px; flex-shrink: 0; border-radius: 8px; background: #ffdad4; color: #8f1007; }
+.panel-icon mat-icon { width: 21px; height: 21px; font-size: 21px; }
+.panel-icon.blue { background: #d5e3ff; color: #30476a; }
+.salon-panel > p { color: #5a413d; font-size: 13px; line-height: 1.6; }
+.salon-tag { margin-left: auto; flex-shrink: 0; padding: 4px 7px; border-radius: 5px; background: #ffdcc4; font: 700 9px var(--stamp); letter-spacing: .08em; text-transform: uppercase; }
+.salon-field { margin-top: 24px; }
+.field-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+.field-heading h2, .salon-field h3, .salon-panel label { font: 700 11px/1.5 var(--stamp); text-transform: uppercase; letter-spacing: .04em; }
+.salon-field h3 { margin-bottom: 10px; }
+.field-heading > span { color: #ae291b; font: 700 10px var(--stamp); white-space: nowrap; }
+.salon-points { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.salon-points button { display: flex; flex-direction: column; align-items: center; gap: 5px; min-height: 64px; padding: 12px 3px; border-radius: 12px; color: #5a413d; background: #f4ece7;  }
+.salon-points strong { font: 800 24px/1 var(--stamp); }
+.salon-points span { font: 700 9px var(--stamp); letter-spacing: .12em; }
+.salon-points .selected { color: #fff; background: #ae291b; box-shadow: 0 3px 6px #1e1b1826; }
+.salon-panel input { width: 100%; min-width: 0; min-height: 48px; padding: 12px; border: 1px solid transparent; border-radius: 12px; background: #faf2ed; color: #1e1b18; font-size: 16px; }
+.salon-panel input:focus { border-color: #ae291b; }
+.salon-primary, .salon-secondary { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; padding: 13px 16px; border-radius: 12px; background: #ae291b; color: white; line-height: 1.5;  }
+.salon-secondary { background: #f4ece7; color: #5a413d; }
+.salon-primary.blue { background: #485f84; }
+.salon-primary.green { background: #268d80; }
+.salon-primary:hover, .discovery-bottom button:hover { filter: brightness(1.08); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+.salon-primary mat-icon, .salon-secondary mat-icon { flex-shrink: 0; width: 21px; height: 21px; font-size: 21px; }
+.salon-launch { width: 100%; margin-top: 28px; min-height: 58px; box-shadow: 0 4px 0 #1e1b1826, 0 8px 14px #1e1b1810; text-transform: uppercase; }
+.salon-launch small { display: block; font: 500 10px/1.8 var(--stamp); text-transform: none; opacity: .85; }
+.salon-note { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-radius: 12px; background: #faf2ed; color: #5a413d; font-size: 12px; line-height: 1.6; }
+.salon-note mat-icon { flex-shrink: 0; color: #8b4c11; font-size: 18px; }
+.join-code-form { display: grid; gap: 12px; margin-top: 18px; }
+.join-code-form input { text-align: center; font: 700 20px var(--stamp); letter-spacing: .17em; text-transform: uppercase; }
+.quick-play-divider { display: flex; align-items: center; gap: 10px; color: #8b4c11; font: 700 10px var(--stamp); text-align: center; text-transform: uppercase; letter-spacing: .15em; }
+.quick-play-divider::before, .quick-play-divider::after { content: ''; height: 1px; background: #e2bfb9; flex: 1; }
+.salon-join-layout { display: grid; gap: 18px; }
+.matchmaking-icon { margin-left: auto; flex-shrink: 0; color: #8b4c11; }
+.match-preferences { margin-top: 16px; border-radius: 10px; background: #faf2ed; padding: 10px; }
+.match-preferences summary { display: flex; align-items: center; gap: 7px;  font: 700 11px var(--stamp); min-height: 28px; }
+.match-preferences summary > span { margin-left: auto; color: #485f84; font-size: 10px; }
+.match-preferences summary mat-icon { width: 18px; height: 18px; font-size: 18px; }
+.identity-form { display: grid; gap: 10px; margin-top: 24px; }
+.identity-actions { display: grid; gap: 10px; margin-top: 10px; }
+.salon-error { display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 1px solid #ba1a1a55; background: #ffdad6; color: #93000a; padding: 12px; border-radius: 12px; font-size: 12px; line-height: 1.5; }
+.salon-error button { flex-shrink: 0; text-decoration: underline;  }
+.endpoint-panel { display: grid; gap: 10px; }
+.server-url { overflow-wrap: anywhere; }
+.endpoint-actions { display: flex; gap: 8px; }
+@media (min-width: 700px) {
+  .salon-page { padding: 20px 28px 36px; }
+  .salon-discovery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .discovery-card { display: flex; flex-direction: column; }
+  .discovery-card p { flex: 1; }
+  .create-panel, .salon-tabs, .salon-note, .identity-panel { width: 100%; max-width: 650px; margin-inline: auto; }
+  .salon-join-layout { max-width: 650px; width: 100%; margin-inline: auto; }
+  .salon-panel { padding: 28px; }
+  .identity-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1000px) { .salon-icon:has(> span) { width: auto; padding-inline: 12px; gap: 6px; } .salon-icon > span { display: inline; font: 700 11px var(--stamp); } }
+@media (max-width: 420px) { .salon-avatar { display: none; } .salon-profile { gap: 5px; } .salon-icon { width: 38px; } .salon-panel { padding: 18px; } .panel-heading :is(h1,h2) { font-size: 20px; } .discovery-card { padding: 22px; } .salon-intro { padding: 16px; } }
+@media (max-width: 359px) { .salon-page { padding-inline: 10px; } .salon-identity strong { font-size: 12px; } .salon-icon { width: 36px; } .salon-account-actions { gap: 2px; } .salon-tabs button { font-size: 10px; gap: 4px; } .salon-tabs mat-icon { width: 16px; height: 16px; font-size: 16px; } .salon-tag { display: none; } .field-heading h2 { font-size: 10px; } }

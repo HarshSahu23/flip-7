@@ -16,69 +16,50 @@ import { MatIconModule } from '@angular/material/icon';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatIconModule],
   template: `
-    <div class="w-full max-w-lg mx-auto bg-[#fffdf8] border border-[#ae291b]/50 rounded-2xl p-6 shadow-[0_12px_32px_rgba(30,27,24,0.12)] flex flex-col gap-5 tabular-nums">
-      <div class="flex items-start justify-between gap-4">
-        <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-xl bg-[#ae291b] text-white flex items-center justify-center shadow-sm shrink-0">
-            <mat-icon class="text-2xl animate-spin">autorenew</mat-icon>
-          </div>
-          <div>
-            <h3 class="font-display font-black text-base text-[#1e1b18] tracking-tight">
-              Searching for Matchmaking Table
-            </h3>
-            <p class="text-xs text-[#5a413d] font-stamp mt-0.5">
-              Target Points: <strong class="text-[#1e1b18]">{{ status().targetPoints }}</strong>
-              <span aria-hidden="true"> · </span>
-              Room Size: <strong class="text-[#1e1b18]">{{ status().maxPlayers }} Players</strong>
-            </p>
-          </div>
-        </div>
-
-        <div class="text-right shrink-0">
-          <div class="text-[10px] font-stamp uppercase tracking-wider text-[#8e706b]">Elapsed</div>
-          <div class="font-stamp font-bold text-base text-[#1e1b18]">{{ formattedElapsed() }}</div>
-        </div>
+    <section class="queue-card" aria-label="Matchmaking queue">
+      <div class="queue-heading">
+        <span class="queue-search" aria-hidden="true"><mat-icon class="animate-spin">autorenew</mat-icon></span>
+        <div><span class="queue-kicker">Matchmaking</span><h1>Finding your table</h1></div>
+        <div class="queue-elapsed"><span>Elapsed</span><strong>{{ formattedElapsed() }}</strong></div>
       </div>
-
-      <!-- Live Players Found Progress -->
-      <div class="p-4 rounded-xl bg-[#faf2ed] border border-[#e2bfb9]">
-        <div class="flex items-center justify-between text-xs mb-2">
-          <span class="font-stamp font-bold uppercase tracking-wider text-[#5a413d]">
-            Players Found
-          </span>
-          <span class="font-display font-black text-base text-[#ae291b]">
-            {{ status().currentCount }} / {{ status().requiredCount }}
-          </span>
+      <p>Looking for players to join your match.</p>
+      <div class="queue-preset"><mat-icon>outlined_flag</mat-icon><span>{{ status().targetPoints }} points · {{ status().maxPlayers }} players</span></div>
+      <div class="queue-progress">
+        <div class="queue-progress-label" aria-live="polite"><span>Players found</span><strong>{{ status().currentCount }} / {{ status().requiredCount }}</strong></div>
+        <div class="queue-seats" [style.gridTemplateColumns]="'repeat(' + seatColumns() + ', minmax(0, 1fr))'"
+          role="progressbar" aria-label="Players found" [attr.aria-valuenow]="status().currentCount" [attr.aria-valuemin]="0" [attr.aria-valuemax]="status().requiredCount">
+          @for (slot of seatArray(); track slot) { <span [class.filled]="slot < status().currentCount"></span> }
         </div>
-
-        <!-- Seat Slots -->
-        <div class="grid gap-2" [style.gridTemplateColumns]="'repeat(' + status().requiredCount + ', minmax(0, 1fr))'">
-          @for (slot of seatArray(); track slot) {
-            <div
-              class="h-2.5 rounded-full transition-all duration-200"
-              [class]="slot < status().currentCount ? 'bg-[#ae291b]' : 'bg-[#e0d9d3]'"
-            ></div>
-          }
-        </div>
-
-        <p class="text-[11px] text-[#5a413d] mt-2.5 leading-relaxed">
-          Match starts automatically as soon as all {{ status().requiredCount }} seats are filled in bucket
-          <span class="font-stamp font-bold text-[#1e1b18]">{{ status().bucketKey }}</span>.
-        </p>
+        <p>Your match starts automatically when all {{ status().requiredCount }} seats are filled.</p>
       </div>
-
-      <div class="flex items-center justify-end">
-        <button
-          type="button"
-          (click)="leaveQueue.emit()"
-          class="px-4 py-2 rounded-xl bg-[#faf2ed] hover:bg-[#ffdad6] border border-[#e2bfb9] hover:border-[#ba1a1a]/40 text-[#ba1a1a] font-display font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer transition whitespace-nowrap shrink-0"
-        >
-          <mat-icon class="text-sm">close</mat-icon>
-          <span>Leave Queue</span>
-        </button>
-      </div>
-    </div>
+      <button type="button" class="queue-leave" (click)="leaveQueue.emit()"><mat-icon>close</mat-icon>Leave queue</button>
+    </section>
   `,
+  styles: [`
+    :host { display: block; width: 100%; }
+    .queue-card { width: 100%; max-width: 650px; margin: 0 auto; padding: 24px; border-radius: 18px; background: #fff; box-shadow: 0 3px 0 #e3dcd6, 0 5px 12px #1e1b180a; }
+    .queue-heading { display: flex; align-items: center; gap: 10px; }
+    .queue-heading > div:not(.queue-elapsed) { flex: 1; min-width: 0; }
+    .queue-search { flex-shrink: 0; display: grid; place-items: center; width: 40px; height: 44px; border-radius: 12px; background: #d8eee9; color: #268d80; }
+    .queue-kicker { font: 700 9px 'Space Grotesk', sans-serif; color: #268d80; text-transform: uppercase; letter-spacing: .1em; }
+    h1 { margin-top: 4px; font: 800 21px/1.25 'Epilogue', sans-serif; letter-spacing: -.03em; }
+    .queue-elapsed { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; text-align: right; color: #5a413d; font: 500 9px 'Space Grotesk', sans-serif; }
+    .queue-elapsed strong { font-size: 14px; font-variant-numeric: tabular-nums; }
+    p { color: #5a413d; font-size: 13px; line-height: 1.6; margin-top: 18px; }
+    .queue-preset { display: flex; align-items: center; gap: 8px; padding: 12px; border-radius: 10px; background: #faf2ed; color: #5a413d; margin-top: 16px; font: 700 11px 'Space Grotesk', sans-serif; }
+    .queue-preset mat-icon { width: 18px; height: 18px; font-size: 18px; flex-shrink: 0; }
+    .queue-progress { margin-top: 24px; }
+    .queue-progress-label { display: flex; align-items: center; justify-content: space-between; gap: 10px; font: 700 11px 'Space Grotesk', sans-serif; text-transform: uppercase; }
+    .queue-progress-label strong { color: #268d80; font-size: 20px; }
+    .queue-seats { display: grid; gap: 6px; margin-top: 12px; }
+    .queue-seats span { height: 8px; border-radius: 6px; background: #e0d9d3; }
+    .queue-seats .filled { background: #268d80; }
+    .queue-progress p { font-size: 12px; margin-top: 12px; }
+    .queue-leave { display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 12px; border-radius: 12px; margin-top: 24px; color: #ae291b; background: #faf2ed; font: 700 12px 'Space Grotesk', sans-serif; cursor: pointer; }
+    .queue-leave:hover { background: #ffdad6; }
+    .queue-leave mat-icon { font-size: 18px; height: 18px; width: 18px; }
+    @media (max-width: 420px) { .queue-card { padding: 18px; } h1 { font-size: 18px; } .queue-heading { gap: 8px; } .queue-search { width: 32px; height: 38px; } }
+  `],
 })
 export class QueueWaitingCard implements OnInit, OnDestroy {
   status = input.required<QueueStatusUpdatePayload>();
@@ -91,6 +72,8 @@ export class QueueWaitingCard implements OnInit, OnDestroy {
     const req = this.status().requiredCount || 2;
     return Array.from({ length: req }, (_, i) => i);
   });
+
+  seatColumns = computed(() => Math.min(8, this.seatArray().length));
 
   formattedElapsed = computed(() => {
     const total = this.elapsedSeconds();

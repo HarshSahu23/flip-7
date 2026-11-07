@@ -1,0 +1,215 @@
+<div class="salon-page">
+  <div class="salon-content">
+    <div class="salon-profile" aria-label="Salon account">
+      <button type="button" class="salon-icon" (click)="lobbyView() !== 'hub' && !waitingRoomState() && !onlineSession.queueStatus() ? lobbyView.set('hub') : backToHome.emit()"
+        [attr.aria-label]="lobbyView() !== 'hub' && !waitingRoomState() && !onlineSession.queueStatus() ? 'Back to salon' : 'Home'"
+        [title]="lobbyView() !== 'hub' && !waitingRoomState() && !onlineSession.queueStatus() ? 'Back to salon' : 'Home'">
+        <mat-icon>arrow_back</mat-icon>
+      </button>
+      @if (authService.currentUser(); as user) {
+        <div class="salon-avatar" aria-hidden="true">{{ user.displayName.slice(0, 2).toUpperCase() }}</div>
+        <div class="salon-identity">
+          <strong [title]="user.displayName">{{ user.displayName }}</strong>
+          <span>{{ user.isGuest ? 'Guest player' : 'Google linked' }}</span>
+        </div>
+        <div class="salon-account-actions">
+          @if (user.isGuest) {
+            <button type="button" class="salon-icon link-google" (click)="onLinkGoogle()" [disabled]="authService.isLoading()" aria-label="Link Google account" title="Link Google account"><mat-icon>link</mat-icon><span>Link Google</span></button>
+          }
+          <button type="button" class="salon-icon" (click)="openLifetimeStats.emit()" aria-label="Career stats" title="Career stats"><mat-icon>bar_chart</mat-icon><span>Career stats</span></button>
+          <button type="button" class="salon-icon" (click)="onSignOut()" aria-label="Sign out" title="Sign out"><mat-icon>logout</mat-icon></button>
+        </div>
+      } @else {
+        <div class="salon-identity"><strong>Online Salon</strong><span>Choose your table identity</span></div>
+      }
+      @if (runtimeConfig.allowServerUrlOverride()) {
+        <button type="button" class="salon-icon" (click)="showEndpointConfig.set(!showEndpointConfig())" [attr.aria-expanded]="showEndpointConfig()" aria-label="Game server settings" title="Game server settings"><mat-icon>dns</mat-icon></button>
+      }
+    </div>
+
+    @if (runtimeConfig.allowServerUrlOverride() && showEndpointConfig()) {
+      <section class="salon-panel endpoint-panel" aria-label="Game server settings">
+        <h2>Game server</h2>
+        <p class="server-url">{{ runtimeConfig.serverEndpoint() }}</p>
+        <label for="salon-server-url">Server URL</label>
+        <input id="salon-server-url" type="url" [formControl]="endpointControl" placeholder="https://xyz.trycloudflare.com" />
+        @if (endpointValidationError(); as err) { <p role="alert" class="salon-error">{{ err }}</p> }
+        <div class="endpoint-actions"><button type="button" class="salon-primary" (click)="saveEndpointOverride()">Save URL</button><button type="button" class="salon-secondary" (click)="resetEndpointOverride()">Default</button></div>
+      </section>
+    }
+
+    @if (authService.authError(); as err) { <div role="alert" class="salon-error">{{ err }}</div> }
+    @if (onlineSession.serverError(); as err) {
+      <div role="alert" class="salon-error"><span>{{ err }}</span><button type="button" (click)="onlineSession.clearError()">Dismiss</button></div>
+    }
+
+    @if (!authService.isAuthenticated()) {
+      <section class="salon-intro"><div><span class="salon-kicker">Play together</span><h1>Flip 7 Online Salon</h1><p>Private rooms · Friends · Matchmaking</p></div><mat-icon aria-hidden="true">casino</mat-icon></section>
+      <section class="salon-panel identity-panel">
+        <div class="panel-heading"><span class="panel-icon"><mat-icon>person_outline</mat-icon></span><h2>Choose your table identity</h2></div>
+        <p>Join as a guest, or use Google to keep your lifetime statistics and win record.</p>
+        <form (ngSubmit)="onContinueAsGuest()" class="identity-form">
+          <label for="guest-nickname-input">Table display nickname</label>
+          <input id="guest-nickname-input" type="text" [formControl]="nicknameControl" maxlength="24" autocomplete="nickname" placeholder="e.g. Ace Hunter" />
+          <div class="identity-actions">
+            <button type="submit" class="salon-secondary" [disabled]="authService.isLoading()"><mat-icon>person_outline</mat-icon>{{ authService.isLoading() ? 'Signing in…' : 'Continue as Guest' }}</button>
+            <button type="button" class="salon-primary" (click)="onSignInWithGoogle()" [disabled]="authService.isLoading()"><mat-icon>verified_user</mat-icon>Sign in with Google</button>
+          </div>
+        </form>
+      </section>
+    } @else if (onlineSession.queueStatus(); as qStatus) {
+      <app-queue-waiting-card [status]="qStatus" (leaveQueue)="onlineSession.leaveMatchmakingQueue()" />
+    } @else if (waitingRoomState(); as room) {
+          <div class="max-w-2xl mx-auto bg-[#fffdf8] border border-[#e2bfb9] rounded-2xl p-4 sm:p-6 md:p-8 shadow-sm space-y-5 sm:space-y-6 tabular-nums">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e2bfb9] pb-4 sm:pb-5">
+              <div>
+                <div class="text-xs font-stamp font-bold uppercase tracking-wider text-[#8e706b]">
+                  Private Room Lobby · Target {{ room.config.targetPoints }} Pts
+                </div>
+                <div class="flex flex-wrap items-baseline gap-2 sm:gap-3 mt-1">
+                  <span class="text-3xl sm:text-4xl font-stamp font-black tracking-widest text-[#ae291b]">
+                    {{ room.roomId }}
+                  </span>
+                  <span class="text-xs font-stamp text-[#5a413d]">
+                    ({{ room.players.length }} / {{ room.config.maxPlayers }} Players Seated)
+                  </span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  (click)="copyInviteLink(room.roomId)"
+                  class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#faf2ed] hover:bg-[#eee7e1] border border-[#e2bfb9] text-[#1e1b18] font-display font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition whitespace-nowrap shrink-0"
+                >
+                  <mat-icon class="text-sm text-[#ae291b]">{{ copiedInvite() ? 'check' : 'content_copy' }}</mat-icon>
+                  <span>{{ copiedInvite() ? 'Invite Link Copied!' : 'Copy Invite Link' }}</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Seated Players List -->
+            <div class="space-y-2.5">
+              <div class="text-xs font-stamp font-bold uppercase tracking-wider text-[#5a413d]">
+                Seated Players
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                @for (p of room.players; track p.id; let idx = $index) {
+                  <div class="p-3 rounded-xl bg-[#faf2ed] border border-[#e2bfb9] flex items-center justify-between">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <div
+                        class="w-8 h-8 rounded-full flex items-center justify-center text-white font-display font-black text-xs shrink-0"
+                        [style.backgroundColor]="p.color"
+                      >
+                        {{ idx + 1 }}
+                      </div>
+                      <div class="min-w-0">
+                        <div class="font-display font-bold text-sm text-[#1e1b18] truncate">
+                          {{ p.displayName }}
+                          @if (p.id === room.hostPlayerId) {
+                            <span class="text-[10px] font-stamp font-bold text-[#8b4c11]">· Host</span>
+                          }
+                        </div>
+                        <div class="text-[10px] font-stamp text-[#8e706b]">
+                          {{ p.isGuest ? 'Guest Seat' : 'Registered Account' }}
+                        </div>
+                      </div>
+                    </div>
+                    <mat-icon class="text-base text-[#2a9d8f] shrink-0">check_circle</mat-icon>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <!-- Lobby Footer Controls -->
+            <div class="pt-2 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
+              <button
+                type="button"
+                (click)="onlineSession.leaveSession()"
+                class="px-4 py-2.5 rounded-xl bg-[#faf2ed] hover:bg-[#ffdad6] border border-[#e2bfb9] text-[#ba1a1a] font-display font-bold text-xs uppercase tracking-wider cursor-pointer transition whitespace-nowrap shrink-0"
+              >
+                Leave Room
+              </button>
+
+              @if (isRoomHost()) {
+                <button
+                  type="button"
+                  [disabled]="room.players.length < 2"
+                  (click)="onlineSession.startPrivateRoomMatch()"
+                  class="px-6 py-3 rounded-xl bg-[#ae291b] hover:bg-[#d14230] text-white font-display font-black text-xs uppercase tracking-wider shadow-sm flex items-center justify-center gap-2 cursor-pointer transition disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
+                >
+                  <mat-icon class="text-base">play_arrow</mat-icon>
+                  <span>{{ room.players.length < 2 ? 'Waiting for 2nd Player...' : 'Start Match Now' }}</span>
+                </button>
+              } @else {
+                <span class="text-xs font-stamp text-[#5a413d] text-center sm:text-right">
+                  Waiting for room host to start the match...
+                </span>
+              }
+            </div>
+          </div>
+    } @else if (lobbyView() === 'hub') {
+      <section class="salon-intro"><div><span class="salon-kicker">The online table</span><h1>Flip 7 Online Salon</h1><p>Private rooms · Friends · Matchmaking</p></div><mat-icon aria-hidden="true">casino</mat-icon></section>
+      <div class="salon-discovery">
+        <section class="discovery-card create-card">
+          <div class="discovery-top"><span class="salon-kicker">Host a table</span><mat-icon aria-hidden="true">add_circle_outline</mat-icon></div>
+          <h2>Create a Match</h2><p>Choose your point target and table size. Invite friends with a private room code.</p>
+          <div class="discovery-bottom"><span>{{ selectedTargetPoints() }} points · Up to {{ selectedMaxPlayers() }} players</span><button type="button" (click)="lobbyView.set('create')">Configure table <mat-icon>arrow_forward</mat-icon></button></div>
+        </section>
+        <section class="discovery-card join-card">
+          <div class="discovery-top"><span class="salon-kicker">Join friends or find players</span><mat-icon aria-hidden="true">vpn_key</mat-icon></div>
+          <h2>Join a Match</h2><p>Have a room code? Take your seat. Or find players through matchmaking.</p>
+          <div class="discovery-bottom"><span>Room code or quick play</span><button type="button" (click)="lobbyView.set('join')">Find a table <mat-icon>arrow_forward</mat-icon></button></div>
+        </section>
+      </div>
+    } @else {
+      <nav class="salon-tabs" aria-label="Match options">
+        <button type="button" (click)="lobbyView.set('create')" [class.selected-create]="lobbyView() === 'create'" [attr.aria-pressed]="lobbyView() === 'create'"><mat-icon>add_circle_outline</mat-icon>Create a Match</button>
+        <button type="button" (click)="lobbyView.set('join')" [class.selected-join]="lobbyView() === 'join'" [attr.aria-pressed]="lobbyView() === 'join'"><mat-icon>meeting_room</mat-icon>Join a Match</button>
+      </nav>
+      @if (lobbyView() === 'create') {
+        <section class="salon-panel create-panel">
+          <div class="panel-heading"><span class="panel-icon"><mat-icon>meeting_room</mat-icon></span><h1>Create a Match</h1><span class="salon-tag">Host</span></div>
+          <p>Generate a six-character room code and invite link for friends.</p>
+          <div class="salon-field">
+            <div class="field-heading"><h2>Target winning points</h2><span>First to {{ selectedTargetPoints() }}</span></div>
+            <div class="salon-points" role="group" aria-label="Target winning points">
+              @for (pts of [100, 150, 200, 300]; track pts) {
+                <button type="button" (click)="selectedTargetPoints.set(pts)" [class.selected]="selectedTargetPoints() === pts" [attr.aria-pressed]="selectedTargetPoints() === pts"><strong>{{ pts }}</strong><span>PTS</span></button>
+              }
+            </div>
+          </div>
+          <div class="salon-field"><div class="field-heading"><h2>Room capacity</h2></div><app-player-count-control [value]="selectedMaxPlayers()" [maximum]="maxPlayers" (valueChange)="selectedMaxPlayers.set($event)" /></div>
+          <button type="button" class="salon-primary salon-launch" (click)="onCreateRoom()"><mat-icon>add_circle_outline</mat-icon><span>Create private room<small>{{ selectedTargetPoints() }} pts · {{ selectedMaxPlayers() }} players</small></span></button>
+        </section>
+        <p class="salon-note"><mat-icon>info_outline</mat-icon>Your room code is generated when you create the room.</p>
+      } @else {
+        <div class="salon-join-layout">
+          <section class="salon-panel join-code-panel">
+            <div class="panel-heading"><span class="panel-icon blue"><mat-icon>vpn_key</mat-icon></span><h1>Join by Room Code</h1></div>
+            <p>Enter a friend's six-character private table code.</p>
+            <form (ngSubmit)="onJoinRoomByCode()" class="join-code-form">
+              <label class="sr-only" for="salon-room-code">Six-character room code</label>
+              <input id="salon-room-code" type="text" [formControl]="roomCodeControl" placeholder="E.G. K7M9P2" maxlength="6" autocapitalize="characters" autocomplete="off" [spellcheck]="false" />
+              <button type="submit" class="salon-primary blue" [disabled]="roomCodeControl.invalid"><mat-icon>meeting_room</mat-icon>Join room</button>
+            </form>
+          </section>
+          <div class="quick-play-divider"><span>Or quick play</span></div>
+          <section class="salon-panel matchmaking-panel">
+            <div class="panel-heading"><h2>Find Match</h2><mat-icon class="matchmaking-icon" aria-hidden="true">groups</mat-icon></div>
+            <p>Find players with the same point target and table size.</p>
+            <details class="match-preferences">
+              <summary><mat-icon>tune</mat-icon>{{ selectedTargetPoints() }} pts · {{ selectedMaxPlayers() }} players<span>Change</span></summary>
+              <div class="salon-field"><h3>Target winning points</h3><div class="salon-points" role="group" aria-label="Matchmaking target points">
+                @for (pts of [100, 150, 200, 300]; track pts) { <button type="button" (click)="selectedTargetPoints.set(pts)" [class.selected]="selectedTargetPoints() === pts" [attr.aria-pressed]="selectedTargetPoints() === pts"><strong>{{ pts }}</strong><span>PTS</span></button> }
+              </div></div>
+              <div class="salon-field"><h3>Players to match</h3><app-player-count-control [value]="selectedMaxPlayers()" [maximum]="maxPlayers" (valueChange)="selectedMaxPlayers.set($event)" /></div>
+            </details>
+            <button type="button" class="salon-primary green salon-launch" (click)="onJoinQueue()"><mat-icon>search</mat-icon>Join matchmaking queue</button>
+          </section>
+        </div>
+      }
+    }
+  </div>
+</div>
+
