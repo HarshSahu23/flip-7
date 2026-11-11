@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, output } from '@angular/core';
+import { I18nService } from '../core/i18n/i18n.service';
 
 @Component({
   selector: 'app-offline-mode-picker',
@@ -8,7 +9,7 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
       <div class="modes-heading">
         <button type="button" class="back-link" (click)="back.emit()">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14" /></svg>
-          Home
+          {{ i18n.t('offlineModes.home') }}
         </button>
 
         <header class="section-heading">
@@ -17,7 +18,7 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
               <path d="M2 2l20 20M3 8a15 15 0 0 1 3-2m4-1.4A15 15 0 0 1 21 8M6 12a10 10 0 0 1 4-2m5 .5a10 10 0 0 1 3 1.5M9 16a5 5 0 0 1 6 0m-3 4h.01" />
             </svg>
           </span>
-          <h1 id="offline-modes-title">Offline Tabletop</h1>
+          <h1 id="offline-modes-title">{{ i18n.t('offlineModes.title') }}</h1>
         </header>
       </div>
 
@@ -31,14 +32,14 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
               </svg>
             </span>
             <div>
-              <h2 id="pass-and-play-title">Pass &amp; Play</h2>
-              <p class="mode-caption font-stamp">Friends around the table</p>
+              <h2 id="pass-and-play-title">{{ i18n.t('offlineModes.passAndPlayTitle') }}</h2>
+              <p class="mode-caption font-stamp">{{ i18n.t('offlineModes.passAndPlayCaption') }}</p>
             </div>
           </header>
           <img class="mode-art" src="covers/pass-and-play.webp" alt="" width="556" height="580" />
-          <p class="mode-description">Share one device and take turns flipping cards.</p>
+          <p class="mode-description">{{ i18n.t('offlineModes.passAndPlayDesc') }}</p>
           <button type="button" class="mode-button" (click)="passAndPlay.emit()">
-            Set up Pass &amp; Play
+            {{ i18n.t('offlineModes.passAndPlayBtn') }}
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5 7 7-7 7M5 12h14" /></svg>
           </button>
         </section>
@@ -52,14 +53,14 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
               </svg>
             </span>
             <div>
-              <h2 id="play-with-bots-title">Play with Bots</h2>
-              <p class="mode-caption font-stamp">Solo play</p>
+              <h2 id="play-with-bots-title">{{ i18n.t('offlineModes.botsTitle') }}</h2>
+              <p class="mode-caption font-stamp">{{ i18n.t('offlineModes.botsCaption') }}</p>
             </div>
           </header>
           <img class="mode-art bots-art" src="covers/play-with-bots.webp" alt="" width="556" height="730" />
-          <p class="mode-description">Choose your difficulty and play against bots.</p>
+          <p class="mode-description">{{ i18n.t('offlineModes.botsDesc') }}</p>
           <button type="button" class="mode-button" (click)="playWithBots.emit()">
-            Play with Bots
+            {{ i18n.t('offlineModes.botsBtn') }}
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5 7 7-7 7M5 12h14" /></svg>
           </button>
         </section>
@@ -69,6 +70,7 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
   styleUrl: './offline-mode-picker.css',
 })
 export class OfflineModePicker {
+  readonly i18n = inject(I18nService);
   readonly back = output<void>();
   readonly passAndPlay = output<void>();
   readonly playWithBots = output<void>();

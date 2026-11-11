@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, output } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
+import { I18nService } from '../core/i18n/i18n.service';
 
 @Component({
   selector: 'app-rules-guide-modal',
@@ -15,8 +16,8 @@ import { MatIconModule } from '@angular/material/icon';
               <mat-icon class="text-xl sm:text-2xl">menu_book</mat-icon>
             </div>
             <div class="min-w-0">
-              <h2 class="text-sm sm:text-lg font-display font-black text-[#1e1b18] tracking-tight uppercase truncate">Official Flip 7 Rules Guide (Edition 3.1)</h2>
-              <p class="text-[11px] sm:text-xs text-[#5a413d] font-stamp truncate">Strict official ruleset & scoring mechanics</p>
+              <h2 class="text-sm sm:text-lg font-display font-black text-[#1e1b18] tracking-tight uppercase truncate">{{ i18n.t('rules.title') }}</h2>
+              <p class="text-[11px] sm:text-xs text-[#5a413d] font-stamp truncate">{{ i18n.t('rules.subtitle') }}</p>
             </div>
           </div>
           <button
@@ -35,10 +36,10 @@ import { MatIconModule } from '@angular/material/icon';
           <div class="space-y-1.5 p-3 rounded-xl bg-[#fffdf8] border border-[#e2bfb9]">
             <h3 class="font-display font-black text-[#ae291b] uppercase text-xs tracking-wider flex items-center gap-1.5">
               <mat-icon class="text-sm">flag</mat-icon>
-              <span>1. The Objective & Target Score</span>
+              <span>{{ i18n.t('rules.sec1Title') }}</span>
             </h3>
             <p class="text-xs leading-relaxed text-[#5a413d]">
-              Score points by accumulating unique number cards and modifiers. If you draw a duplicate number, you <strong>BUST</strong> (lose all round points and score 0)! First player to reach the winning target score (default 200 points) wins the match!
+              {{ i18n.t('rules.sec1Body') }}
             </p>
           </div>
 
@@ -46,24 +47,24 @@ import { MatIconModule } from '@angular/material/icon';
           <div class="space-y-2 p-3 rounded-xl bg-[#fffdf8] border border-[#e2bfb9]">
             <h3 class="font-display font-black text-[#1d3557] uppercase text-xs tracking-wider flex items-center gap-1.5">
               <mat-icon class="text-sm">style</mat-icon>
-              <span>2. Official Deck Composition (94 Cards Total)</span>
+              <span>{{ i18n.t('rules.sec2Title') }}</span>
             </h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
               <div class="p-2.5 rounded-lg bg-[#faf2ed] border border-[#e2bfb9]/70 flex items-start gap-2.5">
                 <img src="cards/mini/num_7.png" alt="Card 7" referrerpolicy="no-referrer" class="w-10 h-16 rounded shadow-xs shrink-0 object-cover" />
                 <div>
-                  <strong class="text-[#1e1b18] font-bold">79 Number Cards (0 to 12):</strong>
-                  <p class="text-[#5a413d] text-[11px] mt-0.5">Card value equals its quantity: 0 (x1), 1 (x1), 2 (x2)... 12 (x12). Number 7 has 7 copies!</p>
+                  <strong class="text-[#1e1b18] font-bold">{{ i18n.t('rules.sec2NumbersTitle') }}</strong>
+                  <p class="text-[#5a413d] text-[11px] mt-0.5">{{ i18n.t('rules.sec2NumbersBody') }}</p>
                 </div>
               </div>
               <div class="p-2.5 rounded-lg bg-[#faf2ed] border border-[#e2bfb9]/70 flex items-start gap-2.5">
                 <img src="cards/mini/action_second_chance.png" alt="Second Chance" referrerpolicy="no-referrer" class="w-10 h-16 rounded shadow-xs shrink-0 object-cover" />
                 <div>
-                  <strong class="text-[#1e1b18] font-bold">9 Action Cards:</strong>
+                  <strong class="text-[#1e1b18] font-bold">{{ i18n.t('rules.sec2ActionsTitle') }}</strong>
                   <ul class="text-[#5a413d] text-[11px] mt-0.5 space-y-0.5">
-                    <li>&bull; <strong>Second Chance (x3):</strong> Adds a 2nd heart shield against duplicate bust.</li>
-                    <li>&bull; <strong>Freeze (x3):</strong> Ices a chosen player and banks their round points.</li>
-                    <li>&bull; <strong>Flip Three (x3):</strong> Draw three cards one at a time. A Second Chance can be used immediately. Resolve any Freeze or Flip Three cards after the three draws, if the drawer has not busted. Stop early on a bust or Flip 7.</li>
+                    <li>&bull; <strong>Second Chance (x3):</strong> {{ i18n.t('board.secondChanceDesc') }}</li>
+                    <li>&bull; <strong>Freeze (x3):</strong> {{ i18n.t('board.freezeDesc') }}</li>
+                    <li>&bull; <strong>Flip Three (x3):</strong> {{ i18n.t('board.flipThreeDesc') }}</li>
                   </ul>
                 </div>
               </div>
@@ -71,8 +72,8 @@ import { MatIconModule } from '@angular/material/icon';
             <div class="p-2.5 rounded-lg bg-[#faf2ed] border border-[#e2bfb9]/70 text-xs flex items-center gap-3">
               <img src="cards/mini/mod_plus_10.png" alt="+10 Modifier" referrerpolicy="no-referrer" class="w-8 h-12 rounded shadow-xs shrink-0 object-cover" />
               <div>
-                <strong class="text-[#1e1b18]">6 Modifier Cards:</strong>
-                <span class="text-[#5a413d] ml-1">Bonus cards (<strong class="text-[#2a9d8f]">+2, +4, +6, +8, +10</strong>) add points. Multiplier (<strong class="text-[#ae291b]">x2</strong>) doubles number card sum!</span>
+                <strong class="text-[#1e1b18]">{{ i18n.t('rules.sec2ModifiersTitle') }}</strong>
+                <span class="text-[#5a413d] ml-1"><strong class="text-[#2a9d8f]">+2, +4, +6, +8, +10</strong> · <strong class="text-[#ae291b]">x2</strong></span>
               </div>
             </div>
           </div>
@@ -81,13 +82,13 @@ import { MatIconModule } from '@angular/material/icon';
           <div class="p-3.5 rounded-xl bg-[#faf2ed] border-2 border-[#f4a261]/60 text-xs space-y-1.5 shadow-xs">
             <h3 class="font-display font-black text-[#8b4c11] uppercase tracking-wider flex items-center gap-1.5">
               <mat-icon class="text-sm">calculate</mat-icon>
-              <span>3. Official Scoring Formula (Edition 3.1)</span>
+              <span>{{ i18n.t('rules.sec3Title') }}</span>
             </h3>
             <div class="font-stamp text-[#ae291b] font-bold text-sm bg-[#fffdf8] p-2 rounded border border-[#e2bfb9]">
-              Total Points = (Sum of Number Cards &times; Multiplier) + Modifier Cards + Flip 7 Bonus
+              {{ i18n.t('rules.sec3Formula') }}
             </div>
             <p class="text-[11px] text-[#5a413d] leading-relaxed">
-              First multiply the sum of your Number cards by 2 (if you have the x2 card), then add your additional Modifier cards (+2..+10). If you achieve 7 unique numbers, add +15 bonus points!
+              {{ i18n.t('rules.sec3Body') }}
             </p>
           </div>
 
@@ -95,13 +96,11 @@ import { MatIconModule } from '@angular/material/icon';
           <div class="space-y-1.5 p-3 rounded-xl bg-[#fffdf8] border border-[#e2bfb9]">
             <h3 class="font-display font-black text-[#ae291b] uppercase text-xs tracking-wider flex items-center gap-1.5">
               <mat-icon class="text-sm">autorenew</mat-icon>
-              <span>4. Persistent Deck & Round Flow</span>
+              <span>{{ i18n.t('rules.sec4Title') }}</span>
             </h3>
             <div class="space-y-1 text-xs text-[#5a413d]">
               <p><strong>Decks:</strong> Use one 94-card deck for every 18 players: 1–18 use one deck, 19–36 use two, and so on.</p>
-              <p><strong>Persistent Deck:</strong> Set the round's cards aside and pass the remaining deck to the left, making that player the new dealer. Shuffle only the discards when the draw pile runs out. During a mid-round reshuffle, leave every player's cards on their mat, including busted players.</p>
-              <p><strong>Stage A (Initial Deal):</strong> Dealer deals 1 card face-up to each player clockwise. Any Action cards drawn pause the deal immediately to be resolved.</p>
-              <p><strong>Stage B (Turn Loop):</strong> Players take turns choosing to <strong>Hit</strong> or <strong>Bank</strong>. You must have at least 1 card in front of you to Bank.</p>
+              <p><strong>Persistent Deck:</strong> Set the round's cards aside and pass the remaining deck to the left, making that player the new dealer. Shuffle only the discards when the draw pile runs out.</p>
             </div>
           </div>
         </div>
@@ -113,7 +112,7 @@ import { MatIconModule } from '@angular/material/icon';
             (click)="dismiss.emit()"
             class="px-6 py-2.5 rounded-xl bg-[#ae291b] hover:bg-[#d14230] text-white font-display font-bold text-xs uppercase tracking-wider shadow-sm cursor-pointer transition"
           >
-            Return to Table
+            {{ i18n.t('rules.returnToTable') }}
           </button>
         </div>
       </div>
@@ -121,5 +120,6 @@ import { MatIconModule } from '@angular/material/icon';
   `,
 })
 export class RulesGuideModal {
+  readonly i18n = inject(I18nService);
   dismiss = output<void>();
 }

@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { PlayerState } from '@flip7/shared';
 import { MatIconModule } from '@angular/material/icon';
+import { I18nService } from '../core/i18n/i18n.service';
 
 @Component({
   selector: 'app-game-over-modal',
@@ -16,22 +17,22 @@ import { MatIconModule } from '@angular/material/icon';
               <mat-icon class="text-4xl sm:text-5xl">military_tech</mat-icon>
             </div>
             <div class="text-xs font-stamp font-bold uppercase tracking-widest text-[#8b4c11]">
-              Tabletop Champion
+              {{ i18n.t('gameOver.champion') }}
             </div>
             <h1 class="text-2xl sm:text-4xl font-display font-black text-[#1e1b18] tracking-tight mt-1.5 sm:mt-2 truncate">
               {{ w.displayName }}
             </h1>
             <div class="flex items-center justify-center gap-2 mt-1.5 sm:mt-2">
               <span class="text-2xl sm:text-3xl font-display font-black text-[#ae291b]">{{ w.totalScore }}</span>
-              <span class="text-xs font-stamp uppercase font-bold text-[#8e706b]">Total Points</span>
+              <span class="text-xs font-stamp uppercase font-bold text-[#8e706b]">{{ i18n.t('gameOver.totalPoints') }}</span>
             </div>
-            <p class="text-xs text-[#5a413d] font-stamp mt-1.5 sm:mt-2">Target of {{ targetScore() }} points conquered!</p>
+            <p class="text-xs text-[#5a413d] font-stamp mt-1.5 sm:mt-2">{{ i18n.t('gameOver.targetConquered', { target: targetScore() }) }}</p>
           </div>
 
           <!-- Final Scoreboard -->
           <div class="px-4 sm:px-6 py-4 overflow-y-auto space-y-2 flex-1 max-h-56 bg-[#fff8f4]">
             <div class="text-[10px] font-stamp font-bold uppercase tracking-wider text-[#8e706b] px-1 border-b border-[#e2bfb9] pb-1">
-              Final Standings
+              {{ i18n.t('gameOver.finalStandings') }}
             </div>
             <div class="space-y-1.5">
               @for (player of sortedPlayers(); track player.id; let idx = $index) {
@@ -44,7 +45,7 @@ import { MatIconModule } from '@angular/material/icon';
                     <div class="w-3.5 h-3.5 rounded-full shrink-0" [style.backgroundColor]="player.color"></div>
                     <span class="font-display font-bold truncate">{{ player.displayName }}</span>
                   </div>
-                  <span class="font-display font-black text-sm shrink-0">{{ player.totalScore }} pts</span>
+                  <span class="font-display font-black text-sm shrink-0">{{ player.totalScore }} {{ i18n.t('tile.pts') }}</span>
                 </div>
               }
             </div>
@@ -52,7 +53,7 @@ import { MatIconModule } from '@angular/material/icon';
 
           <!-- Footer -->
           <div class="p-4 sm:p-6 border-t border-[#e2bfb9] bg-[#faf2ed] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <span class="text-xs text-[#5a413d] font-stamp">Total Rounds: <strong class="text-[#1e1b18]">{{ totalRounds() }}</strong></span>
+            <span class="text-xs text-[#5a413d] font-stamp">{{ i18n.t('gameOver.totalRounds') }} <strong class="text-[#1e1b18]">{{ totalRounds() }}</strong></span>
             <div class="flex items-center gap-2 w-full sm:w-auto">
               <button
                 type="button"
@@ -60,7 +61,7 @@ import { MatIconModule } from '@angular/material/icon';
                 class="flex-1 sm:flex-initial px-4 py-2.5 sm:py-3 rounded-xl bg-[#faf2ed] hover:bg-[#eee7e1] border border-[#e2bfb9] text-[#1e1b18] font-display font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer transition whitespace-nowrap shrink-0"
               >
                 <mat-icon class="text-sm">home</mat-icon>
-                <span>Exit to Lobby</span>
+                <span>{{ i18n.t('gameOver.exitToLobby') }}</span>
               </button>
               <button
                 type="button"
@@ -68,7 +69,7 @@ import { MatIconModule } from '@angular/material/icon';
                 class="flex-1 sm:flex-initial px-5 sm:px-6 py-2.5 sm:py-3 rounded-xl bg-[#ae291b] hover:bg-[#d14230] text-white font-display font-black text-xs sm:text-sm tracking-wider uppercase shadow-[0_4px_0_rgba(143,16,7,1),0_8px_16px_rgba(174,41,27,0.3)] hover:brightness-105 active:translate-y-1 flex items-center justify-center gap-2 cursor-pointer transition-all whitespace-nowrap shrink-0"
               >
                 <mat-icon class="text-base">refresh</mat-icon>
-                <span>Play Again</span>
+                <span>{{ i18n.t('gameOver.playAgain') }}</span>
               </button>
             </div>
           </div>
@@ -78,6 +79,7 @@ import { MatIconModule } from '@angular/material/icon';
   `,
 })
 export class GameOverModal {
+  readonly i18n = inject(I18nService);
   winner = input<PlayerState | null>(null);
   allPlayers = input.required<PlayerState[]>();
   targetScore = input.required<number>();

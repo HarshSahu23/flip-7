@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { RoundHistoryEntry } from '@flip7/shared';
 import { MatIconModule } from '@angular/material/icon';
+import { I18nService } from '../core/i18n/i18n.service';
 
 @Component({
   selector: 'app-history-drawer',
@@ -15,8 +16,8 @@ import { MatIconModule } from '@angular/material/icon';
             <mat-icon class="text-lg">leaderboard</mat-icon>
           </div>
           <div>
-            <h2 class="font-display font-black text-sm text-[#1e1b18] tracking-tight">Match History</h2>
-            <p class="text-[11px] text-[#5a413d] font-stamp">Round-by-round scoreboard</p>
+            <h2 class="font-display font-black text-sm text-[#1e1b18] tracking-tight">{{ i18n.t('history.title') }}</h2>
+            <p class="text-[11px] text-[#5a413d] font-stamp">{{ i18n.t('history.subtitle') }}</p>
           </div>
         </div>
         <button
@@ -31,14 +32,14 @@ import { MatIconModule } from '@angular/material/icon';
 
       @if (showLifetimeButton()) {
         <div class="px-4 py-2.5 bg-[#faf2ed] border-b border-[#e2bfb9] flex items-center justify-between">
-          <span class="text-xs text-[#5a413d] font-medium">Account Career Ledger</span>
+          <span class="text-xs text-[#5a413d] font-medium">{{ i18n.t('history.careerLedger') }}</span>
           <button
             type="button"
             (click)="openLifetimeStats.emit()"
             class="px-3 py-1.5 rounded-lg bg-[#1d3557] hover:bg-[#152843] text-white text-xs font-stamp font-bold flex items-center gap-1.5 cursor-pointer transition whitespace-nowrap shrink-0"
           >
             <mat-icon class="text-sm">military_tech</mat-icon>
-            <span>Lifetime Stats</span>
+            <span>{{ i18n.t('history.lifetimeStats') }}</span>
           </button>
         </div>
       }
@@ -47,13 +48,13 @@ import { MatIconModule } from '@angular/material/icon';
       <div class="flex-1 overflow-y-auto p-4 space-y-4 bg-[#fff8f4]">
         @if (history().length === 0) {
           <div class="text-center py-16 text-[#8e706b] text-xs font-stamp">
-            No rounds completed yet in this match.
+            {{ i18n.t('history.empty') }}
           </div>
         } @else {
           @for (round of history(); track round.roundNumber) {
             <div class="rounded-xl border border-[#e2bfb9] bg-[#fffdf8] p-3 space-y-2 shadow-xs">
               <div class="flex items-center justify-between text-xs font-bold border-b border-[#e2bfb9] pb-1.5 font-display">
-                <span class="text-[#ae291b]">Round {{ round.roundNumber }}</span>
+                <span class="text-[#ae291b]">{{ i18n.t('history.round', { round: round.roundNumber }) }}</span>
                 @if (round.reason === 'FLIP_7_ACHIEVED' || round.flipSevenTriggeredBy) {
                   <span class="text-[10px] text-[#8b4c11] font-stamp font-bold flex items-center gap-1">
                     <mat-icon class="text-xs text-[#f4a261]">stars</mat-icon>
@@ -61,7 +62,7 @@ import { MatIconModule } from '@angular/material/icon';
                   </span>
                 } @else if (round.winnerName) {
                   <span class="text-[10px] text-[#5a413d] font-stamp">
-                    Top: <strong class="text-[#1e1b18]">{{ round.winnerName }}</strong>
+                    {{ i18n.t('history.top') }} <strong class="text-[#1e1b18]">{{ round.winnerName }}</strong>
                   </span>
                 }
               </div>
@@ -85,7 +86,7 @@ import { MatIconModule } from '@angular/material/icon';
                         +{{ entry.roundPoints }}
                       </span>
                       <span class="text-[10px] text-[#8e706b] font-stamp w-14 text-right">
-                        ({{ entry.totalScoreAfterRound }} pts)
+                        ({{ entry.totalScoreAfterRound }} {{ i18n.t('tile.pts') }})
                       </span>
                     </div>
                   </div>
@@ -99,6 +100,7 @@ import { MatIconModule } from '@angular/material/icon';
   `,
 })
 export class HistoryDrawer {
+  readonly i18n = inject(I18nService);
   history = input.required<RoundHistoryEntry[]>();
   showLifetimeButton = input<boolean>(false);
   dismiss = output<void>();

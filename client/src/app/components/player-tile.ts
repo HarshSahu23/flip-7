@@ -18,6 +18,7 @@ import { TABLE_TIMING } from '../game/table-presentation';
 import { MotionPreferencesService } from '../game/motion-preferences.service';
 import { MatIconModule } from '@angular/material/icon';
 import { MobileHand } from './mobile-hand';
+import { I18nService } from '../core/i18n/i18n.service';
 
 @Component({
   selector: 'app-player-tile',
@@ -45,7 +46,7 @@ import { MobileHand } from './mobile-hand';
         >
           @if (p.status === 'BANKED' || p.status === 'FLIP_7_WINNER' || p.status === 'FROZEN') {
             <div class="mat-status" [class.mat-status-frozen]="p.status === 'FROZEN'">
-              {{ p.status === 'FROZEN' ? 'FROZEN' : p.status === 'FLIP_7_WINNER' ? 'FLIP 7!' : 'BANKED' }}
+              {{ p.status === 'FROZEN' ? i18n.t('tile.frozen') : p.status === 'FLIP_7_WINNER' ? i18n.t('tile.flip7') : i18n.t('tile.banked') }}
             </div>
           }
           <!-- FROZEN ICY TEXTURE OVERLAY -->
@@ -118,13 +119,13 @@ import { MobileHand } from './mobile-hand';
                   }
                   @if (isMyPlayer()) {
                     <span class="text-[10px] font-stamp font-bold text-[#ae291b] shrink-0">
-                      · YOU
+                      · {{ i18n.t('tile.you') }}
                     </span>
                   }
                 </div>
 
                 <div class="mat-hand-count">
-                  <span>HAND ({{ uniqueNumberCount() }}/7)</span>
+                  <span>{{ i18n.t('tile.hand', { count: uniqueNumberCount() }) }}</span>
                   @if (isOnline() && isActiveTurn() && turnRemainingSeconds() !== null) {
                     <span class="mat-turn-clock" [class.clock-urgent]="(turnRemainingSeconds() ?? 30) <= 8">
                       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 12h4"/><path class="clock-hand" d="M12 12V5" [style.transform]="'rotate(' + (30 - (turnRemainingSeconds() ?? 30)) * 12 + 'deg)'"/></svg>
@@ -138,16 +139,16 @@ import { MobileHand } from './mobile-hand';
             <!-- Top-Right: Total Match Score (Moved from under name) -->
             <div class="mat-scores flex flex-col items-end shrink-0 pt-1 tabular-nums">
               <div class="flex items-baseline gap-1">
-                <span class="score-label font-stamp text-[10px] uppercase tracking-wider text-[#8e706b] font-bold">Score:</span>
+                <span class="score-label font-stamp text-[10px] uppercase tracking-wider text-[#8e706b] font-bold">{{ i18n.t('tile.score') }}</span>
                 <strong class="text-[#1e1b18] font-display font-black text-sm sm:text-base leading-none">
                   {{ p.totalScore }}
                 </strong>
-                <span class="text-[10px] text-[#8e706b] font-stamp font-bold">pts</span>
+                <span class="text-[10px] text-[#8e706b] font-stamp font-bold">{{ i18n.t('tile.pts') }}</span>
               </div>
               <div class="mat-round-score" [class.round-banked]="p.status === 'BANKED' || p.status === 'FLIP_7_WINNER'">
-                <span>Round</span>
+                <span>{{ i18n.t('tile.round') }}</span>
                 <strong>{{ p.status === 'BUSTED' && !isBustSettled() ? preBustScore() : p.roundScore }}</strong>
-                <span>pts</span>
+                <span>{{ i18n.t('tile.pts') }}</span>
               </div>
             </div>
           </div>
@@ -163,12 +164,12 @@ import { MobileHand } from './mobile-hand';
                   <img class="flip-bonus-icon" src="icons/flip7-bonus.png" alt="+15 point Flip 7 bonus" width="42" height="30" />
                 </span>
               } @else if (departingCardIds().length) {
-                <span class="text-[#ae291b] font-bold">Second Chance used</span>
+                <span class="text-[#ae291b] font-bold">{{ i18n.t('tile.secondChanceUsed') }}</span>
               } @else if (showFlipThreePowerup()) {
-                <span class="text-[#7209b7] font-bold">FLIP 3 · {{ flipThreeRemaining() || 1 }} left</span>
+                <span class="text-[#7209b7] font-bold">{{ i18n.t('tile.flip3Left', { count: flipThreeRemaining() || 1 }) }}</span>
               } @else if (isBustRevealing()) {
                 <span class="text-[#ae291b] font-bold uppercase tracking-wider">
-                  Duplicate Drawn — Bust!
+                  {{ i18n.t('tile.duplicateBust') }}
                 </span>
               }
             </div>
@@ -177,10 +178,10 @@ import { MobileHand } from './mobile-hand';
               <div class="mat-empty-hand h-[65px] sm:h-[74px] rounded-lg border border-dashed border-[#8e706b]/30 bg-[#f4ece7]/50 flex items-center justify-center text-[#8e706b] text-xs font-stamp">
                 @if (p.status === 'BUSTED') {
                   <span class="text-[#ae291b] font-bold flex items-center gap-1">
-                    <mat-icon class="text-sm">close</mat-icon> BUSTED (0 PTS)
+                    <mat-icon class="text-sm">close</mat-icon> {{ i18n.t('tile.bustedZero') }}
                   </span>
                 } @else {
-                  <span>Dealing card...</span>
+                  <span>{{ i18n.t('tile.dealingCard') }}</span>
                 }
               </div>
             } @else {
@@ -233,7 +234,7 @@ import { MobileHand } from './mobile-hand';
           @if (p.status === 'BUSTED' && isBustSettled()) {
             <div class="mat-bust-overlay absolute inset-0 bg-[#fff8f4]/60 backdrop-blur-[0.5px] flex flex-col items-center justify-center z-20 pointer-events-none animate-modal-in">
               <img class="bust-art" src="icons/bust.png" alt="Bust!" width="160" height="90" />
-              <span class="font-stamp text-xs font-bold text-[#ae291b]">0 PTS</span>
+              <span class="font-stamp text-xs font-bold text-[#ae291b]">0 {{ i18n.t('tile.pts').toUpperCase() }}</span>
             </div>
           }
         </div>
@@ -242,6 +243,7 @@ import { MobileHand } from './mobile-hand';
   `,
 })
 export class PlayerTile implements OnChanges, OnDestroy {
+  readonly i18n = inject(I18nService);
   private readonly motion = inject(MotionPreferencesService);
   player = input.required<PlayerState>();
   isActiveTurn = input<boolean>(false);

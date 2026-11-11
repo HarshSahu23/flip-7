@@ -1,19 +1,20 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { clampPlayerCount, MIN_PLAYERS } from '@flip7/shared';
+import { I18nService } from '../core/i18n/i18n.service';
 
 @Component({
   selector: 'app-player-count-control',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="player-count-stepper">
-      <button type="button" (click)="change(value() - 1)" [disabled]="value() <= minimum" aria-label="Fewer players">−</button>
+      <button type="button" (click)="change(value() - 1)" [disabled]="value() <= minimum" [attr.aria-label]="i18n.t('setupModal.fewerPlayers')">−</button>
       <label>
-        <span class="sr-only">Number of players</span>
+        <span class="sr-only">{{ i18n.t('setupModal.numPlayers') }}</span>
         <input type="number" inputmode="numeric" [value]="value()" [min]="minimum" [max]="maximum()"
           (change)="changeFromInput($event)" />
       </label>
-      <button type="button" (click)="change(value() + 1)" [disabled]="value() >= maximum()" aria-label="More players">+</button>
-      <span class="player-count-limit">{{ minimum }}–{{ maximum() }} players</span>
+      <button type="button" (click)="change(value() + 1)" [disabled]="value() >= maximum()" [attr.aria-label]="i18n.t('setupModal.morePlayers')">+</button>
+      <span class="player-count-limit">{{ i18n.t('setupModal.playerRange', { min: minimum, max: maximum() }) }}</span>
     </div>
     <div class="player-count-presets">
       @for (count of presets(); track count) {
@@ -23,6 +24,7 @@ import { clampPlayerCount, MIN_PLAYERS } from '@flip7/shared';
   `,
 })
 export class PlayerCountControl {
+  readonly i18n = inject(I18nService);
   readonly minimum = MIN_PLAYERS;
   value = input.required<number>();
   maximum = input.required<number>();

@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { calculateOddsMatrixFromCounts, PlayerState } from '@flip7/shared';
 import { MatIconModule } from '@angular/material/icon';
+import { I18nService } from '../core/i18n/i18n.service';
 
 @Component({
   selector: 'app-odds-matrix-drawer',
@@ -15,8 +16,8 @@ import { MatIconModule } from '@angular/material/icon';
             <mat-icon class="text-lg">analytics</mat-icon>
           </div>
           <div>
-            <h2 class="font-display font-black text-sm text-[#1e1b18] tracking-tight">Card Counting Matrix</h2>
-            <p class="text-[11px] text-[#5a413d] font-stamp">Un-ordered deck frequency telemetry</p>
+            <h2 class="font-display font-black text-sm text-[#1e1b18] tracking-tight">{{ i18n.t('odds.title') }}</h2>
+            <p class="text-[11px] text-[#5a413d] font-stamp">{{ i18n.t('odds.subtitle') }}</p>
           </div>
         </div>
         <button
@@ -32,23 +33,23 @@ import { MatIconModule } from '@angular/material/icon';
       <!-- Active Player Probability Ledger -->
       <div class="p-4 bg-[#faf2ed] border-b border-[#e2bfb9]">
         <div class="flex items-center justify-between text-xs text-[#1e1b18] font-bold mb-1">
-          <span>Active Turn: <strong class="text-[#ae291b]">{{ activePlayer()?.displayName || 'None' }}</strong></span>
+          <span>{{ i18n.t('odds.activeTurn') }} <strong class="text-[#ae291b]">{{ activePlayer()?.displayName || i18n.t('odds.none') }}</strong></span>
           @if (activePlayer()?.hasSecondChance) {
             <span class="text-[#2a9d8f] text-[10px] font-stamp font-bold flex items-center gap-0.5">
-              <mat-icon class="text-xs">shield</mat-icon> Shielded (0% Effective Bust)
+              <mat-icon class="text-xs">shield</mat-icon> {{ i18n.t('odds.shielded') }}
             </span>
           }
         </div>
 
         <div class="flex items-baseline justify-between mt-2">
           <div>
-            <div class="text-[9px] uppercase font-stamp font-bold tracking-wider text-[#8e706b]">Bust Probability</div>
+            <div class="text-[9px] uppercase font-stamp font-bold tracking-wider text-[#8e706b]">{{ i18n.t('odds.bustProb') }}</div>
             <div class="text-3xl font-display font-black tracking-tight" [class]="bustRiskColor()">
               {{ odds().bustProbabilityPercent.toFixed(1) }}%
             </div>
           </div>
           <div class="text-right">
-            <div class="text-[9px] uppercase font-stamp font-bold tracking-wider text-[#8e706b]">Hazard Cards</div>
+            <div class="text-[9px] uppercase font-stamp font-bold tracking-wider text-[#8e706b]">{{ i18n.t('odds.hazardCards') }}</div>
             <div class="text-xl font-display font-black text-[#1e1b18]">
               {{ odds().duplicateCardCountInDeck }} <span class="text-xs text-[#8e706b] font-stamp">/ {{ odds().deckRemainingCount }}</span>
             </div>
@@ -64,20 +65,20 @@ import { MatIconModule } from '@angular/material/icon';
           ></div>
         </div>
         <div class="mt-1 text-[9px] font-stamp text-[#8e706b] flex items-center justify-between">
-          <span>0% (Safe)</span>
+          <span>{{ i18n.t('odds.safe') }}</span>
           <span>50%</span>
-          <span>100% (Certain Bust)</span>
+          <span>{{ i18n.t('odds.certainBust') }}</span>
         </div>
       </div>
 
       <!-- Card Table Matrix -->
       <div class="flex-1 overflow-y-auto p-4 space-y-2 bg-[#fff8f4]">
         <div class="text-[10px] font-stamp font-bold uppercase tracking-wider text-[#8e706b] px-1 flex items-center justify-between border-b border-[#e2bfb9] pb-1">
-          <span>Card Type</span>
+          <span>{{ i18n.t('odds.cardType') }}</span>
           <div class="flex items-center gap-4">
-            <span class="w-12 text-center">In Deck</span>
-            <span class="w-12 text-center">Dealt</span>
-            <span class="w-14 text-right">Chance</span>
+            <span class="w-12 text-center">{{ i18n.t('odds.inDeck') }}</span>
+            <span class="w-12 text-center">{{ i18n.t('odds.dealt') }}</span>
+            <span class="w-14 text-right">{{ i18n.t('odds.chance') }}</span>
           </div>
         </div>
 
@@ -98,7 +99,7 @@ import { MatIconModule } from '@angular/material/icon';
                 </span>
                 <span class="truncate max-w-[115px] font-stamp text-[11px]">
                   @if (stat.isBustHazardForActivePlayer) {
-                    <span class="text-[#ba1a1a] font-bold">BUST HAZARD</span>
+                    <span class="text-[#ba1a1a] font-bold">{{ i18n.t('odds.bustHazard') }}</span>
                   } @else {
                     {{ stat.label }}
                   }
@@ -123,13 +124,14 @@ import { MatIconModule } from '@angular/material/icon';
 
       <!-- Footer Info -->
       <div class="p-3 bg-[#faf2ed] border-t border-[#e2bfb9] text-[11px] font-stamp text-[#5a413d] flex items-center justify-between">
-        <span>Cards in Draw Pile: <strong class="text-[#1e1b18] font-bold">{{ odds().deckRemainingCount }}</strong></span>
-        <span>{{ deckCount() }} {{ deckCount() === 1 ? 'deck' : 'decks' }} · {{ deckCount() * 94 }} cards</span>
+        <span>{{ i18n.t('odds.cardsInDrawPile') }} <strong class="text-[#1e1b18] font-bold">{{ odds().deckRemainingCount }}</strong></span>
+        <span>{{ i18n.t('odds.deckSummary', { decks: deckCount() === 1 ? i18n.t('odds.oneDeck') : i18n.t('odds.nDecks', { count: deckCount() }), cards: deckCount() * 94 }) }}</span>
       </div>
     </div>
   `,
 })
 export class OddsMatrixDrawer {
+  readonly i18n = inject(I18nService);
   remainingDeckCounts = input.required<Record<string, number>>();
   drawPileCount = input.required<number>();
   activePlayer = input<PlayerState | null>(null);

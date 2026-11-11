@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, output, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, FormArray, Validators } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { clampPlayerCount, MAX_OFFLINE_PLAYERS } from '@flip7/shared';
 import { PlayerCountControl } from './player-count-control';
+import { I18nService } from '../core/i18n/i18n.service';
 
 export interface SetupResult {
   players: { name: string; color: string; avatarSeed: string }[];
@@ -46,9 +47,9 @@ const DEFAULT_NAMES = [
             </div>
             <div class="min-w-0">
               <h1 class="text-base sm:text-xl font-display font-black text-[#1e1b18] tracking-tight truncate">
-                Pass & Play Offline Setup
+                {{ i18n.t('setupModal.title') }}
               </h1>
-              <p class="hidden md:block text-[11px] sm:text-xs text-[#5a413d] truncate">Local tabletop match · Single-screen living room mode</p>
+              <p class="hidden md:block text-[11px] sm:text-xs text-[#5a413d] truncate">{{ i18n.t('setupModal.subtitle') }}</p>
             </div>
           </div>
 
@@ -58,7 +59,7 @@ const DEFAULT_NAMES = [
             class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#fffdf8] hover:bg-[#eee7e1] border border-[#e2bfb9] text-xs font-stamp font-bold text-[#1e1b18] flex items-center gap-1 cursor-pointer transition whitespace-nowrap shrink-0"
           >
             <mat-icon class="text-sm">arrow_back</mat-icon>
-            <span>Modes</span>
+            <span>{{ i18n.t('setupModal.modes') }}</span>
           </button>
         </div>
 
@@ -68,7 +69,7 @@ const DEFAULT_NAMES = [
           <div class="space-y-2">
             <div class="text-xs font-stamp font-bold uppercase tracking-wider text-[#1e1b18] flex items-center gap-1.5">
               <mat-icon class="text-sm text-[#8e706b]">group</mat-icon>
-              <span>Number of Players</span>
+              <span>{{ i18n.t('setupModal.numPlayers') }}</span>
             </div>
             <app-player-count-control [value]="playerCount()" [maximum]="maxPlayers" (valueChange)="setPlayerCount($event)" />
           </div>
@@ -77,7 +78,7 @@ const DEFAULT_NAMES = [
           <div class="space-y-2">
             <div class="text-xs font-stamp font-bold uppercase tracking-wider text-[#1e1b18] flex items-center gap-1.5">
               <mat-icon class="text-sm text-[#8e706b]">emoji_events</mat-icon>
-              <span>Target Winning Score</span>
+              <span>{{ i18n.t('setupModal.targetScore') }}</span>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
               @for (target of [100, 150, 200, 300]; track target) {
@@ -91,7 +92,7 @@ const DEFAULT_NAMES = [
                 >
                   <span class="text-sm sm:text-base font-black">{{ target }} PTS</span>
                   <span class="text-[9px] font-stamp uppercase tracking-wider opacity-70">
-                    {{ target === 200 ? 'Standard' : (target === 100 ? 'Quick' : 'Extended') }}
+                    {{ target === 200 ? i18n.t('botsSetup.standard') : (target === 100 ? i18n.t('botsSetup.quick') : i18n.t('botsSetup.extended')) }}
                   </span>
                 </button>
               }
@@ -103,7 +104,7 @@ const DEFAULT_NAMES = [
             <div class="text-xs font-stamp font-bold uppercase tracking-wider text-[#1e1b18] flex items-center justify-between">
               <span class="flex items-center gap-1.5">
                 <mat-icon class="text-sm text-[#8e706b]">badge</mat-icon>
-                <span>Player Identities</span>
+                <span>{{ i18n.t('setupModal.playerIdentities') }}</span>
               </span>
             </div>
 
@@ -133,7 +134,7 @@ const DEFAULT_NAMES = [
                           type="text"
                           [attr.aria-label]="'Player ' + (idx + 1) + ' name'"
                           formControlName="name"
-                          [placeholder]="'Player ' + (idx + 1)"
+                          [placeholder]="i18n.t('setupModal.playerPlaceholder', { index: idx + 1 })"
                           maxlength="20"
                           class="w-full bg-[#faf2ed] border border-[#e2bfb9] rounded-lg px-3 py-1.5 text-sm text-[#1e1b18] placeholder-[#8e706b] focus:outline-none focus:border-[#ae291b] font-display font-bold"
                         />
@@ -164,7 +165,7 @@ const DEFAULT_NAMES = [
         <div class="p-4 sm:p-6 border-t border-[#e2bfb9] bg-[#faf2ed] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <div class="text-xs text-[#5a413d] flex items-center justify-center sm:justify-start gap-1.5 font-stamp">
             <mat-icon class="text-sm text-[#ae291b]">verified</mat-icon>
-            <span>Official Edition 3.1 Rules · 94-Card Deck</span>
+            <span>{{ i18n.t('setupModal.officialRulesNote') }}</span>
           </div>
 
           <button
@@ -172,7 +173,7 @@ const DEFAULT_NAMES = [
             (click)="submitSetup()"
             class="px-6 py-3.5 rounded-xl bg-[#ae291b] hover:bg-[#d14230] text-white font-display font-black text-xs sm:text-sm tracking-wider uppercase shadow-[0_4px_0_rgba(143,16,7,1),0_8px_16px_rgba(174,41,27,0.3)] hover:brightness-105 active:translate-y-1 flex items-center justify-center gap-2 cursor-pointer transition-all whitespace-nowrap shrink-0"
           >
-            <span>Start Tabletop Match</span>
+            <span>{{ i18n.t('setupModal.startMatch') }}</span>
             <mat-icon class="text-base">arrow_forward</mat-icon>
           </button>
         </div>
@@ -181,6 +182,7 @@ const DEFAULT_NAMES = [
   `,
 })
 export class SetupModal {
+  readonly i18n = inject(I18nService);
   startMatch = output<SetupResult>();
   backToModes = output<void>();
 

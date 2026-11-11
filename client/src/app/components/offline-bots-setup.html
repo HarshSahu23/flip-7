@@ -7,16 +7,16 @@
           <path d="M12 3v4M2 12v3m20-3v3M9 12h.01m6 0h.01m-6 4h6" />
         </svg>
       </span>
-      <h1 id="bot-setup-title">Play with Bots</h1>
+      <h1 id="bot-setup-title">{{ i18n.t('botsSetup.title') }}</h1>
       <button type="button" class="back-link" (click)="back.emit()">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14" /></svg>
-        Modes
+        {{ i18n.t('botsSetup.modes') }}
       </button>
     </header>
 
     <form (submit)="$event.preventDefault(); submit()">
       <fieldset class="difficulty-field">
-        <legend class="font-stamp">Bot difficulty</legend>
+        <legend class="font-stamp">{{ i18n.t('botsSetup.difficultyLegend') }}</legend>
         <div class="difficulty-grid">
           @for (option of difficulties; track option.value) {
             <label class="difficulty-option" [class.selected]="difficulty() === option.value">
@@ -32,8 +32,8 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="option.icon" /></svg>
               </span>
               <span class="difficulty-copy">
-                <strong>{{ option.title }}</strong>
-                <span class="difficulty-description">{{ option.description }}</span>
+                <strong>{{ i18n.t(option.titleKey) }}</strong>
+                <span class="difficulty-description">{{ i18n.t(option.descriptionKey) }}</span>
               </span>
               <span class="selection-mark" aria-hidden="true">
                 @if (difficulty() === option.value) {
@@ -47,18 +47,18 @@
 
       <div class="settings-grid">
         <fieldset class="settings-panel">
-          <legend class="font-stamp">Bot opponents</legend>
+          <legend class="font-stamp">{{ i18n.t('botsSetup.opponentsLegend') }}</legend>
           <div class="count-stepper">
             <button
               type="button"
-              aria-label="Remove one bot"
+              [attr.aria-label]="i18n.t('botsSetup.removeBot')"
               [disabled]="botCount() <= minBots"
               (click)="setBotCount(botCount() - 1)"
             >−</button>
             <output class="count-display">{{ botCountLabel() }}</output>
             <button
               type="button"
-              aria-label="Add one bot"
+              [attr.aria-label]="i18n.t('botsSetup.addBot')"
               [disabled]="botCount() >= maxBots"
               (click)="setBotCount(botCount() + 1)"
             >+</button>
@@ -67,7 +67,7 @@
             @for (count of botCountPresets; track count) {
               <button
                 type="button"
-                [attr.aria-label]="count === 1 ? '1 bot' : count + ' bots'"
+                [attr.aria-label]="count === 1 ? i18n.t('botsSetup.oneBot') : i18n.t('botsSetup.nBots', { count })"
                 [attr.aria-pressed]="botCount() === count"
                 (click)="setBotCount(count)"
               >{{ count }}</button>
@@ -76,7 +76,7 @@
         </fieldset>
 
         <fieldset class="settings-panel">
-          <legend class="font-stamp">Target score</legend>
+          <legend class="font-stamp">{{ i18n.t('botsSetup.targetScoreLegend') }}</legend>
           <div class="score-options">
             @for (score of targetScores; track score.value) {
               <label class="score-option" [class.selected]="targetScore() === score.value">
@@ -89,7 +89,7 @@
                   (change)="targetScore.set(score.value)"
                 />
                 <strong>{{ score.value }}<span class="sr-only"> points</span></strong>
-                <span class="score-label font-stamp">{{ score.label }}</span>
+                <span class="score-label font-stamp">{{ i18n.t(score.labelKey) }}</span>
               </label>
             }
           </div>
@@ -98,7 +98,7 @@
 
       <footer class="setup-footer">
         <button type="submit" class="btn-desk-primary start-button">
-          Deal against {{ botCountLabel() }}
+          {{ i18n.t('botsSetup.dealAgainst', { bots: botCountLabel() }) }}
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5 7 7-7 7M5 12h14" /></svg>
         </button>
       </footer>

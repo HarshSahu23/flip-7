@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { ActionFeedEntry } from '@flip7/shared';
 import { MatIconModule } from '@angular/material/icon';
+import { I18nService } from '../core/i18n/i18n.service';
 
 @Component({
   selector: 'app-action-feed-drawer',
@@ -15,8 +16,8 @@ import { MatIconModule } from '@angular/material/icon';
             <mat-icon class="text-lg">history</mat-icon>
           </div>
           <div>
-            <h2 class="font-display font-black text-sm text-[#1e1b18] tracking-tight">Live Action Feed</h2>
-            <p class="text-[11px] text-[#5a413d] font-stamp">Chronological room event stream</p>
+            <h2 class="font-display font-black text-sm text-[#1e1b18] tracking-tight">{{ i18n.t('feed.title') }}</h2>
+            <p class="text-[11px] text-[#5a413d] font-stamp">{{ i18n.t('feed.subtitle') }}</p>
           </div>
         </div>
         <button
@@ -33,7 +34,7 @@ import { MatIconModule } from '@angular/material/icon';
       <div class="flex-1 overflow-y-auto p-3 space-y-2 bg-[#fff8f4]">
         @if (events().length === 0) {
           <div class="text-center py-12 text-[#8e706b] text-xs font-stamp">
-            No events yet. Start flipping cards!
+            {{ i18n.t('feed.empty') }}
           </div>
         } @else {
           @for (item of events(); track item.id) {
@@ -54,6 +55,7 @@ import { MatIconModule } from '@angular/material/icon';
   `,
 })
 export class ActionFeedDrawer {
+  readonly i18n = inject(I18nService);
   events = input.required<ActionFeedEntry[]>();
   dismiss = output<void>();
 
@@ -93,6 +95,6 @@ export class ActionFeedDrawer {
 
   formatTime(ts: number): string {
     const d = new Date(ts);
-    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    return d.toLocaleTimeString(this.i18n.locale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   }
 }

@@ -43,6 +43,7 @@ import { SettingsDrawer } from './components/settings-drawer';
 import { TablePreferencesService } from './game/table-preferences.service';
 import { HapticsService } from './game/haptics.service';
 import { orderTablePlayers, tableColumns, tableSpan } from './game/table-layout';
+import { I18nService } from './core/i18n/i18n.service';
 
 export type ScreenView = 'HOME' | 'OFFLINE_MODES' | 'OFFLINE_SETUP' | 'BOTS_SETUP' | 'ONLINE_LOBBY' | 'BOARD';
 
@@ -85,6 +86,7 @@ export class App implements OnInit, OnDestroy {
   private cardPreloader = inject(CardPreloaderService);
   readonly motion = inject(MotionPreferencesService);
   readonly preferences = inject(TablePreferencesService);
+  readonly i18n = inject(I18nService);
   private readonly haptics = inject(HapticsService);
 
   confettiCanvas = viewChild<ElementRef<HTMLCanvasElement>>('confettiCanvas');
