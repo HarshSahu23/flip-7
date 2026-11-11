@@ -416,6 +416,7 @@ export interface InternalEngineState {
   players: PlayerState[];
   drawPile: Card[];
   discardPile: Card[];
+  lastReshuffleRound?: number;
   activeCard: Card | null;
   initialDealQueue: string[];
   pendingInterrupt: (PendingActionInterrupt & {
@@ -581,6 +582,7 @@ export class Flip7GameEngine {
       })),
       drawPileCount: s.drawPile.length,
       discardPileCount: s.discardPile.length,
+      lastReshuffleRound: s.lastReshuffleRound,
       remainingDeckCounts: computeRemainingDeckCounts(s.drawPile),
       actionFeed: [...s.actionFeed],
       roundHistory: [...s.roundHistory],
@@ -699,16 +701,20 @@ export class Flip7GameEngine {
     this.state.drawPile = shuffleDeck(createOfficialDeck(count), this.randomIndexFn);
   }
 
+  private reshuffleIfNeeded(): boolean {
+    if (this.state.drawPile.length > 0 || this.state.discardPile.length === 0) return false;
+    this.state.drawPile = shuffleDeck([...this.state.discardPile], this.randomIndexFn);
+    this.state.discardPile = [];
+    this.state.lastReshuffleRound = this.state.roundNumber;
+    return true;
+  }
+
   private drawNextCard(): Card | null {
-    if (this.state.drawPile.length === 0) {
-      if (this.state.discardPile.length > 0) {
-        this.state.drawPile = shuffleDeck([...this.state.discardPile], this.randomIndexFn);
-        this.state.discardPile = [];
-        this.appendFeed({
-          type: 'SYSTEM',
-          message: `Draw pile exhausted mid-round. Reshuffled ${this.state.drawPile.length} cards from discard pile!`,
-        });
-      }
+    if (this.reshuffleIfNeeded()) {
+      this.appendFeed({
+        type: 'SYSTEM',
+        message: `Draw pile exhausted mid-round. Reshuffled ${this.state.drawPile.length} cards from discard pile!`,
+      });
     }
     // Cards still on a mat must never be recycled or replaced with a fresh deck.
     const card = this.state.drawPile.shift();
@@ -751,12 +757,7 @@ export class Flip7GameEngine {
       this.state.dealerIndex = this.randomIndexFn(this.state.players.length);
     }
 
-    if (this.state.drawPile.length === 0) {
-      if (this.state.discardPile.length > 0) {
-        this.state.drawPile = shuffleDeck([...this.state.discardPile], this.randomIndexFn);
-        this.state.discardPile = [];
-      }
-    }
+    this.reshuffleIfNeeded();
 
     for (const p of this.state.players) {
       p.roundCards = [];
@@ -1699,6 +1700,7 @@ export class Flip7GameEngine {
     const initialDeck = shuffleDeck(createOfficialDeck(this.deckCount), this.randomIndexFn);
     this.state.drawPile = initialDeck;
     this.state.discardPile = [];
+    this.state.lastReshuffleRound = undefined;
     this.state.roundNumber = 1;
     this.state.dealerIndex = 0;
     this.state.activePlayerIndex = 0;

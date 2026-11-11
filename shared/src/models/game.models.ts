@@ -106,6 +106,8 @@ export interface PublicRoomState {
   // Deck telemetry for Odds & Matrix (NEVER include ordered drawPile here)
   drawPileCount: number;
   discardPileCount: number;
+  // Earlier round history predates the current discard pile after a reshuffle.
+  lastReshuffleRound?: number;
   remainingDeckCounts: Record<string, number>;
   // Room-scoped feeds & history
   actionFeed: ActionFeedEntry[];

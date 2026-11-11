@@ -140,6 +140,7 @@ test('next round preserves the remaining deck order and rotates the dealer left'
   const s = engine.startRound(true);
   assert.equal(s.dealerIndex, 1);
   assert.equal(s.currentTurnPlayerId, 'c');
+  assert.equal(s.lastReshuffleRound, undefined);
   assert.deepEqual(s.players.map(p => p.numberCards[0].numberValue), [5, 6, 4]);
   assert.equal(s.discardPileCount, 3);
   assert.deepEqual(engine.getInternalState().drawPile.map(c => c.id), initial.slice(6));
@@ -162,4 +163,15 @@ test('a mid-round reshuffle recycles only discards, retaining busted, frozen, an
   assert.ok(discarded.some(c => c.id === s.activeCard.id));
   assert.equal(s.discardPileCount, 0);
   assert.equal(s.drawPileCount, discarded.length - 1);
+  assert.equal(s.lastReshuffleRound, s.roundNumber);
+});
+
+test('round-start reshuffles record the new round and restarting clears that marker', () => {
+  const engine = game(['NUM_1', 'NUM_2', 'NUM_3']);
+  engine.hit('a'); engine.hit('b'); engine.hit('c');
+  engine.bank('a'); engine.bank('b'); engine.bank('c');
+  const s = engine.startRound(true);
+  assert.equal(s.lastReshuffleRound, 2);
+  assert.equal(s.discardPileCount, 0);
+  assert.equal(engine.restartMatch().lastReshuffleRound, undefined);
 });
