@@ -914,8 +914,56 @@ app-player-tile { container: player-mat / inline-size; }
 .settings-drawer {
   animation: settings-enter 260ms cubic-bezier(.22, .61, .36, 1);
 }
+.settings-drawer button {
+  min-height: 0;
+}
 .settings-drawer summary::-webkit-details-marker {
   display: none;
+}
+.settings-close-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  max-width: 40px;
+  max-height: 40px;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+.settings-toggle-track {
+  position: relative;
+  display: inline-block;
+  width: 52px;
+  height: 26px;
+  min-width: 52px;
+  min-height: 26px;
+  max-width: 52px;
+  max-height: 26px;
+  padding: 0;
+  border-radius: 9999px;
+  border: 1.5px solid #191614;
+  flex-shrink: 0;
+}
+.settings-toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  border: 1.5px solid #191614;
+  box-shadow: 2px 2px 0px rgba(25, 22, 20, 0.95);
+  transition: transform 200ms ease-out, background-color 200ms ease-out;
+}
+.settings-toggle-thumb.is-on {
+  transform: translateX(24px);
+  background-color: #FAF6EF;
+}
+.settings-toggle-thumb.is-off {
+  transform: translateX(0);
+  background-color: #FFFFFF;
 }
 @keyframes settings-enter { from { transform: translateX(100%); } to { transform: translateX(0); } }
 @media (min-width: 768px) and (max-width: 1199px) {
