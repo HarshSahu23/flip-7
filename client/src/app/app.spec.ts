@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createOfficialDeck, Flip7GameEngine, PublicRoomState } from '@flip7/shared';
+import { BotDifficulty, createOfficialDeck, Flip7GameEngine, PublicRoomState } from '@flip7/shared';
 import { App } from './app';
 import { GameSessionAdapter } from './core/sessions/game-session.adapter';
 import { ActiveSessionCoordinatorService } from './core/sessions/active-session-coordinator.service';
@@ -14,6 +14,7 @@ describe('choosing action targets at the table', () => {
   let app: App;
   let state: ReturnType<typeof signal<PublicRoomState>>;
   let myPlayerId: ReturnType<typeof signal<string>>;
+  let botDifficulty: ReturnType<typeof signal<BotDifficulty | null>>;
   const selectTarget = vi.fn();
 
   beforeEach(() => {
@@ -26,9 +27,10 @@ describe('choosing action targets at the table', () => {
     engine.startRound();
     state = signal(engine.hit('b'));
     myPlayerId = signal('b');
+    botDifficulty = signal<BotDifficulty | null>(null);
     TestBed.configureTestingModule({ providers: [
       { provide: GameSessionAdapter, useValue: { roomState: state, myPlayerId, selectActionTarget: selectTarget } },
-      { provide: ActiveSessionCoordinatorService, useValue: {} },
+      { provide: ActiveSessionCoordinatorService, useValue: { botDifficulty, setOfflineBotsPresentationReady: vi.fn(), leaveSession: vi.fn() } },
       { provide: RuntimeConfigService, useValue: {} },
       { provide: AuthService, useValue: {} },
       { provide: CardPreloaderService, useValue: {} },
@@ -69,6 +71,28 @@ describe('choosing action targets at the table', () => {
     TestBed.tick();
     app.onSelectActionTarget('c');
     expect(selectTarget).not.toHaveBeenCalled();
+  });
+
+  it('keeps bot target choices automatic and gives the human the choice on their turn', () => {
+    botDifficulty.set('medium');
+    state.update(room => ({ ...room, mode: 'OFFLINE' }));
+    myPlayerId.set('a');
+    TestBed.tick();
+    expect(app.canChooseTarget()).toBe(false);
+    app.onSelectActionTarget('c');
+    expect(selectTarget).not.toHaveBeenCalled();
+
+    myPlayerId.set('b');
+    TestBed.tick();
+    expect(app.canChooseTarget()).toBe(true);
+  });
+
+  it.each(['low', 'medium', 'high'] as const)('opens the odds drawer on %s difficulty', difficulty => {
+    botDifficulty.set(difficulty);
+    state.update(room => ({ ...room, mode: 'OFFLINE' }));
+    TestBed.tick();
+    app.toggleDrawer('matrix');
+    expect(app.activeDrawer()).toBe('matrix');
   });
 
   it('reorders only the displayed online mats and obeys the own-hand setting', () => {

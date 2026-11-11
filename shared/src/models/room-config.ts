@@ -1,5 +1,6 @@
 export const MIN_PLAYERS = 2;
 export const MAX_OFFLINE_PLAYERS = 255;
+export const MAX_OFFLINE_BOT_PLAYERS = 64;
 export const MAX_ONLINE_PLAYERS = 63;
 
 export function maxPlayersForMode(mode: 'OFFLINE' | 'ONLINE_PRIVATE' | 'ONLINE_MATCHMAKING'): number {

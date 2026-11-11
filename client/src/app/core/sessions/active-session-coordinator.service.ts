@@ -1,15 +1,15 @@
 // /client/src/app/core/sessions/active-session-coordinator.service.ts
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { PublicRoomState } from '@flip7/shared';
+import { BotDifficulty, PublicRoomState } from '@flip7/shared';
 import { GameSessionAdapter } from './game-session.adapter';
-import { OfflinePassAndPlaySessionService } from './offline-pass-and-play-session.service';
+import { OfflineBotsConfig, OfflineGameSessionService } from './offline-game-session.service';
 import { OnlineSocketSessionService } from './online-socket-session.service';
 
 export type ActiveSessionKind = 'OFFLINE' | 'ONLINE' | null;
 
 @Injectable({ providedIn: 'root' })
 export class ActiveSessionCoordinatorService extends GameSessionAdapter {
-  private offlineSession = inject(OfflinePassAndPlaySessionService);
+  private offlineSession = inject(OfflineGameSessionService);
   private onlineSession = inject(OnlineSocketSessionService);
 
   private readonly _activeKind = signal<ActiveSessionKind>(null);
@@ -32,16 +32,35 @@ export class ActiveSessionCoordinatorService extends GameSessionAdapter {
     return delegate ? delegate.myPlayerId() : null;
   });
 
+  public readonly botDifficulty = computed<BotDifficulty | null>(() =>
+    this._activeKind() === 'OFFLINE' ? this.offlineSession.botDifficulty() : null
+  );
+
+  private activate(kind: Exclude<ActiveSessionKind, null>): void {
+    if (this._activeKind() === kind) return;
+    this.activeDelegate()?.leaveSession();
+    this._activeKind.set(kind);
+  }
+
   public activateOfflineMode(config: {
     players: { name: string; color: string; avatarSeed: string }[];
     targetScore: number;
   }): void {
-    this._activeKind.set('OFFLINE');
+    this.activate('OFFLINE');
     this.offlineSession.startPassAndPlayMatch(config);
   }
 
+  public activateOfflineBots(config: OfflineBotsConfig): void {
+    this.activate('OFFLINE');
+    this.offlineSession.startBotsMatch(config);
+  }
+
+  public setOfflineBotsPresentationReady(ready: boolean): void {
+    if (this._activeKind() === 'OFFLINE') this.offlineSession.setBotsPresentationReady(ready);
+  }
+
   public activateOnlineMode(): void {
-    this._activeKind.set('ONLINE');
+    this.activate('ONLINE');
     this.onlineSession.connect();
   }
 

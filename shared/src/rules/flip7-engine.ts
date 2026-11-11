@@ -432,7 +432,7 @@ export interface InternalEngineState {
 
 /**
  * Authoritative, deterministic Flip 7 Game Engine.
- * Shared between OfflinePassAndPlaySessionService and Server GameRoom.
+ * Shared between offline sessions and the online GameRoom.
  */
 export class Flip7GameEngine {
   private state: InternalEngineState;

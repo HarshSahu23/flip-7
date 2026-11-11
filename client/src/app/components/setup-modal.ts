@@ -54,11 +54,11 @@ const DEFAULT_NAMES = [
 
           <button
             type="button"
-            (click)="backToHome.emit()"
+            (click)="backToModes.emit()"
             class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#fffdf8] hover:bg-[#eee7e1] border border-[#e2bfb9] text-xs font-stamp font-bold text-[#1e1b18] flex items-center gap-1 cursor-pointer transition whitespace-nowrap shrink-0"
           >
             <mat-icon class="text-sm">arrow_back</mat-icon>
-            <span>Home</span>
+            <span>Modes</span>
           </button>
         </div>
 
@@ -182,7 +182,7 @@ const DEFAULT_NAMES = [
 })
 export class SetupModal {
   startMatch = output<SetupResult>();
-  backToHome = output<void>();
+  backToModes = output<void>();
 
   presetColors = PRESET_COLORS;
   readonly maxPlayers = MAX_OFFLINE_PLAYERS;

@@ -1,0 +1,183 @@
+:host {
+  display: block;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.offline-modes {
+  max-width: 63rem;
+  margin-inline: auto;
+  padding: clamp(.75rem, 3vw, 1.5rem) clamp(1rem, 4vw, 2rem);
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 2.75rem;
+  margin-bottom: .5rem;
+  padding-inline: .5rem;
+  border-radius: var(--rd-md);
+  color: var(--on-srf-variant);
+  cursor: pointer;
+}
+
+.back-link:hover { background: var(--srf-high); }
+
+svg {
+  width: 1.35rem;
+  height: 1.35rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.back-link svg, .mode-button svg { width: 1.125rem; height: 1.125rem; }
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .75rem 1rem;
+  border-radius: var(--rd-lg);
+  background: linear-gradient(110deg, var(--srf-low) 65%, var(--srf-high));
+}
+
+.section-heading .mode-icon {
+  background: var(--srf-high);
+  color: var(--primary);
+}
+
+h1, h2 { font-family: Epilogue, sans-serif; }
+h1 { font-size: clamp(1.5rem, 4vw, 2.15rem); font-weight: 800; line-height: 1.15; }
+h2 { font-size: clamp(1.15rem, 3vw, 1.4rem); font-weight: 800; line-height: 1.25; }
+
+.mode-options {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.mode-option {
+  display: flex;
+  flex-direction: column;
+  gap: .65rem;
+  padding: 1rem;
+  border: 1px solid var(--srf-high);
+  border-top: 4px solid var(--srf-highest);
+  border-radius: var(--rd-lg);
+  background: var(--clr-ivory);
+  box-shadow: var(--shadow-lv2);
+}
+
+.mode-option > header { display: flex; align-items: center; gap: .65rem; }
+
+.mode-icon {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  border-radius: var(--rd-md);
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: var(--shadow-lv1);
+}
+
+.bots-option .mode-icon { background: var(--secondary); color: var(--on-secondary); }
+
+.mode-caption {
+  margin-top: .2rem;
+  color: var(--primary);
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .065em;
+  text-transform: uppercase;
+}
+
+.bots-option .mode-caption { color: var(--clr-cobalt); }
+
+.mode-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  object-position: center 65%;
+  border-radius: var(--rd-md);
+  background: var(--srf-low);
+}
+
+.bots-art { object-position: center 50%; }
+
+.mode-description {
+  color: var(--on-srf-variant);
+  font-size: .875rem;
+  line-height: 1.5;
+}
+
+.mode-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  min-height: 2.75rem;
+  margin-top: auto;
+  padding: .65rem .85rem;
+  border-radius: var(--rd-md);
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: 0 3px 0 var(--primary-fixed-variant);
+  cursor: pointer;
+  font-size: .875rem;
+  font-weight: 800;
+}
+
+.mode-button:hover { filter: brightness(1.04); }
+.bots-option .mode-button {
+  background: var(--secondary);
+  color: var(--on-secondary);
+  box-shadow: 0 3px 0 var(--clr-cobalt);
+}
+
+@media (min-width: 44rem) {
+  .mode-options { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+}
+
+@media (width < 44rem), (height < 32rem) {
+  .offline-modes { padding: .625rem .75rem; }
+  .modes-heading { display: flex; align-items: center; gap: 1.25rem; }
+  .back-link { flex: none; margin: 0; padding-inline: 0; }
+  .section-heading { padding: 0; background: none; }
+  .section-heading .mode-icon { display: none; }
+  .section-heading h1 {
+    font-size: clamp(1.15rem, 5vw, 1.5rem);
+    position: relative;
+    inset-block-start: .1rem;
+  }
+
+  .mode-options { gap: .625rem; margin-top: .5rem; }
+  .mode-option { gap: .5rem; padding: .625rem; }
+  .mode-option .mode-icon { width: 2rem; height: 2rem; }
+  .mode-caption, .mode-description { display: none; }
+}
+
+/* Leave room for both choices when full-width covers would fill the screen. */
+@media (width < 44rem) and (height < calc(400vw / 3 + 20rem)), (height < 32rem) {
+  .mode-option {
+    display: grid;
+    grid-template:
+      "art title" auto
+      "art action" auto / minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .mode-option > header { grid-area: title; }
+  .mode-option .mode-icon { display: none; }
+  .mode-art { grid-area: art; }
+  .mode-button { grid-area: action; margin: 0; padding-inline: .625rem; font-size: .8125rem; }
+  .mode-button svg { flex: none; }
+}

@@ -850,6 +850,7 @@ app-player-tile { container: player-mat / inline-size; }
 .header-controls { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; min-width: 0; }
 .header-tool { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 10px; min-height: 38px; border: 1px solid #e2bfb9; border-radius: 10px; background: #faf2ed; color: #453a31; font: 700 11px 'Space Grotesk', sans-serif; text-transform: capitalize; cursor: pointer; }
 .header-tool mat-icon { font-size: 18px; width: 18px; height: 18px; }
+.header-tool .layout-icon { width: 18px; height: 18px; flex: none; }
 .session-details { display: flex; flex-direction: column; gap: 2px; align-items: flex-end; color: #72564c; font: 500 10px/1.35 'Space Grotesk', sans-serif; white-space: nowrap; }
 .session-details strong { color: #43372f; font-size: 11px; }
 .home-rules { display: none; }

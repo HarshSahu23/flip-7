@@ -1,0 +1,107 @@
+<main class="bot-setup" aria-labelledby="bot-setup-title">
+  <div class="setup-sheet">
+    <header class="setup-heading">
+      <span class="bot-icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="4" y="7" width="16" height="13" rx="2" />
+          <path d="M12 3v4M2 12v3m20-3v3M9 12h.01m6 0h.01m-6 4h6" />
+        </svg>
+      </span>
+      <h1 id="bot-setup-title">Play with Bots</h1>
+      <button type="button" class="back-link" (click)="back.emit()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14" /></svg>
+        Modes
+      </button>
+    </header>
+
+    <form (submit)="$event.preventDefault(); submit()">
+      <fieldset class="difficulty-field">
+        <legend class="font-stamp">Bot difficulty</legend>
+        <div class="difficulty-grid">
+          @for (option of difficulties; track option.value) {
+            <label class="difficulty-option" [class.selected]="difficulty() === option.value">
+              <input
+                class="sr-only"
+                type="radio"
+                name="difficulty"
+                [value]="option.value"
+                [checked]="difficulty() === option.value"
+                (change)="difficulty.set(option.value)"
+              />
+              <span class="difficulty-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="option.icon" /></svg>
+              </span>
+              <span class="difficulty-copy">
+                <strong>{{ option.title }}</strong>
+                <span class="difficulty-description">{{ option.description }}</span>
+              </span>
+              <span class="selection-mark" aria-hidden="true">
+                @if (difficulty() === option.value) {
+                  <svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></svg>
+                }
+              </span>
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      <div class="settings-grid">
+        <fieldset class="settings-panel">
+          <legend class="font-stamp">Bot opponents</legend>
+          <div class="count-stepper">
+            <button
+              type="button"
+              aria-label="Remove one bot"
+              [disabled]="botCount() <= minBots"
+              (click)="setBotCount(botCount() - 1)"
+            >−</button>
+            <output class="count-display">{{ botCountLabel() }}</output>
+            <button
+              type="button"
+              aria-label="Add one bot"
+              [disabled]="botCount() >= maxBots"
+              (click)="setBotCount(botCount() + 1)"
+            >+</button>
+          </div>
+          <div class="count-presets" aria-label="Quick bot counts" role="group">
+            @for (count of botCountPresets; track count) {
+              <button
+                type="button"
+                [attr.aria-label]="count === 1 ? '1 bot' : count + ' bots'"
+                [attr.aria-pressed]="botCount() === count"
+                (click)="setBotCount(count)"
+              >{{ count }}</button>
+            }
+          </div>
+        </fieldset>
+
+        <fieldset class="settings-panel">
+          <legend class="font-stamp">Target score</legend>
+          <div class="score-options">
+            @for (score of targetScores; track score.value) {
+              <label class="score-option" [class.selected]="targetScore() === score.value">
+                <input
+                  class="sr-only"
+                  type="radio"
+                  name="target-score"
+                  [value]="score.value"
+                  [checked]="targetScore() === score.value"
+                  (change)="targetScore.set(score.value)"
+                />
+                <strong>{{ score.value }}<span class="sr-only"> points</span></strong>
+                <span class="score-label font-stamp">{{ score.label }}</span>
+              </label>
+            }
+          </div>
+        </fieldset>
+      </div>
+
+      <footer class="setup-footer">
+        <button type="submit" class="btn-desk-primary start-button">
+          Deal against {{ botCountLabel() }}
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5 7 7-7 7M5 12h14" /></svg>
+        </button>
+      </footer>
+    </form>
+  </div>
+</main>

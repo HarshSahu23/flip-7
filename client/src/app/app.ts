@@ -13,9 +13,10 @@ import {
   afterRenderEffect,
 } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { ActionFeedEntry, MAX_OFFLINE_PLAYERS, MAX_ONLINE_PLAYERS, deckCountForPlayers } from '@flip7/shared';
+import { ActionFeedEntry, MAX_ONLINE_PLAYERS, deckCountForPlayers } from '@flip7/shared';
 import { GameSessionAdapter } from './core/sessions/game-session.adapter';
 import { ActiveSessionCoordinatorService } from './core/sessions/active-session-coordinator.service';
+import type { OfflineBotsConfig } from './core/sessions/offline-game-session.service';
 import { RuntimeConfigService } from './core/config/runtime-config.service';
 import { AuthService } from './core/auth/auth.service';
 import { sounds } from './game/audio';
@@ -30,6 +31,8 @@ import { OddsMatrixDrawer } from './components/odds-matrix-drawer';
 import { ActionFeedDrawer } from './components/action-feed-drawer';
 import { HistoryDrawer } from './components/history-drawer';
 import { SetupModal, SetupResult } from './components/setup-modal';
+import { OfflineBotsSetup } from './components/offline-bots-setup';
+import { OfflineModePicker } from './components/offline-mode-picker';
 import { LeaderboardDrawer } from './components/leaderboard-drawer';
 import { RoundSummaryModal } from './components/round-summary-modal';
 import { GameOverModal } from './components/game-over-modal';
@@ -41,7 +44,7 @@ import { TablePreferencesService } from './game/table-preferences.service';
 import { HapticsService } from './game/haptics.service';
 import { orderTablePlayers, tableColumns, tableSpan } from './game/table-layout';
 
-export type ScreenView = 'HOME' | 'OFFLINE_SETUP' | 'ONLINE_LOBBY' | 'BOARD';
+export type ScreenView = 'HOME' | 'OFFLINE_MODES' | 'OFFLINE_SETUP' | 'BOTS_SETUP' | 'ONLINE_LOBBY' | 'BOARD';
 
 @Component({
   selector: 'app-root',
@@ -54,6 +57,8 @@ export type ScreenView = 'HOME' | 'OFFLINE_SETUP' | 'ONLINE_LOBBY' | 'BOARD';
     ActionFeedDrawer,
     HistoryDrawer,
     SetupModal,
+    OfflineModePicker,
+    OfflineBotsSetup,
     LeaderboardDrawer,
     RoundSummaryModal,
     GameOverModal,
@@ -71,10 +76,10 @@ export type ScreenView = 'HOME' | 'OFFLINE_SETUP' | 'ONLINE_LOBBY' | 'BOARD';
 })
 export class App implements OnInit, OnDestroy {
   readonly deckCountForPlayers = deckCountForPlayers;
-  readonly maxOfflinePlayers = MAX_OFFLINE_PLAYERS;
   readonly maxOnlinePlayers = MAX_ONLINE_PLAYERS;
   public session = inject(GameSessionAdapter);
   private coordinator = inject(ActiveSessionCoordinatorService);
+  readonly botDifficulty = this.coordinator.botDifficulty;
   public runtimeConfig = inject(RuntimeConfigService);
   public authService = inject(AuthService);
   private cardPreloader = inject(CardPreloaderService);
@@ -200,7 +205,7 @@ export class App implements OnInit, OnDestroy {
   });
   canChooseTarget = computed(() => {
     const interrupt = this.targetInterrupt();
-    return !!interrupt && (this.roomState()?.mode === 'OFFLINE' || interrupt.sourcePlayerId === this.session.myPlayerId()) &&
+    return !!interrupt && interrupt.sourcePlayerId === this.session.myPlayerId() &&
       !this.activeDrawer() && !this.showRulesModal() && !this.showLifetimeStatsModal();
   });
   targetActionLabel = computed(() => {
@@ -221,7 +226,7 @@ export class App implements OnInit, OnDestroy {
         const key = `${state.roomId}:${state.roundNumber}:${state.currentTurnPlayerId}`;
         if (key !== this.previousTurnCue) {
           this.previousTurnCue = key;
-          if (state.mode === 'OFFLINE' || state.currentTurnPlayerId === this.session.myPlayerId()) untracked(() => this.haptics.cue('turn'));
+          if (state.currentTurnPlayerId === this.session.myPlayerId()) untracked(() => this.haptics.cue('turn'));
         }
       }
       if (state.status === 'ROUND_SUMMARY' || state.status === 'GAME_OVER') {
@@ -236,7 +241,7 @@ export class App implements OnInit, OnDestroy {
       const interrupt = this.targetInterrupt();
       untracked(() => {
         this.selectedTargetId.set(null);
-        if (interrupt) this.closeDrawers();
+        if (interrupt?.sourcePlayerId === this.session.myPlayerId()) this.closeDrawers();
       });
     });
     effect(() => {
@@ -247,6 +252,12 @@ export class App implements OnInit, OnDestroy {
         this.pendingInputTimer = null;
         this.presentation.update(state);
       });
+    });
+    effect(() => {
+      if (!this.botDifficulty()) return;
+      const state = this.session.roomState();
+      const ready = !this.isAnimating() && !!state && this.roomState() === state;
+      untracked(() => this.coordinator.setOfflineBotsPresentationReady(ready));
     });
 
     // Sound follows the visible card instead of the incoming server packet.
@@ -325,6 +336,7 @@ export class App implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (this.botDifficulty()) this.coordinator.leaveSession();
     this.presentation.dispose();
     this.clearTransientEffects();
     if (this.clockInterval) clearInterval(this.clockInterval);
@@ -380,10 +392,21 @@ export class App implements OnInit, OnDestroy {
     }
   }
 
-  openOfflineSetup(): void {
+  openOfflineModes(): void {
     sounds.playClick();
     this.coordinator.leaveSession();
+    this.closeDrawers();
+    this.screenView.set('OFFLINE_MODES');
+  }
+
+  openOfflineSetup(): void {
+    sounds.playClick();
     this.screenView.set('OFFLINE_SETUP');
+  }
+
+  openBotsSetup(): void {
+    sounds.playClick();
+    this.screenView.set('BOTS_SETUP');
   }
 
   openOnlineMode(): void {
@@ -407,6 +430,15 @@ export class App implements OnInit, OnDestroy {
     this.presentation.dispose();
     this.clearTransientEffects();
     this.coordinator.activateOfflineMode(result);
+    this.screenView.set('BOARD');
+  }
+
+  onStartBotsMatch(result: OfflineBotsConfig): void {
+    sounds.playClick();
+    this.closeDrawers();
+    this.presentation.dispose();
+    this.clearTransientEffects();
+    this.coordinator.activateOfflineBots(result);
     this.screenView.set('BOARD');
   }
 
